@@ -287,6 +287,8 @@ class Command(BaseCommand):
         chat_id = cq['message']['chat']['id']
         message_id = cq['message']['message_id']
         estado = ESTADOS.get(chat_id)
+        if estado and estado.get('paso') == 'comprobante':
+            return self._enviar(chat_id, '📎 Ya elegiste. Mándame la foto o PDF del comprobante para terminar.')
         deudas = estado.get('deudas') if estado else None
         if not deudas or estado.get('paso') != 'menu':
             return self._enviar(chat_id, 'Esa opción ya no está disponible. Escribe /pagar de nuevo.')
@@ -313,6 +315,7 @@ class Command(BaseCommand):
         else:
             return
 
+        self._edit_markup(chat_id, message_id, [])  # quita los botones viejos del menú
         ESTADOS[chat_id] = {'paso': 'comprobante', 'seleccion': seleccion}
         total = sum(d['item_data']['monto'] for d in seleccion)
         detalle = '\n'.join(f'• {d["label"]}' for d in seleccion)
