@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from .models import PortalVoluntarioProfile, SolicitudPagoPortal
 from .portal_utils import (
+    crear_grupo_solicitud,
     deudas_aniversario_portal,
     deudas_beneficios_portal,
     deudas_cuotas_portal,
@@ -111,6 +112,21 @@ def crear_solicitud_bot(profile, deuda, archivo_django):
     solicitud.full_clean()
     solicitud.save()
     return solicitud
+
+
+def crear_grupo_bot(profile, deudas, archivo_django):
+    """
+    Crea un pago AGRUPADO (varias deudas con un solo comprobante) reusando
+    crear_grupo_solicitud. Devuelve el grupo. Levanta ValueError con mensaje.
+    """
+    items = [{'tipo_pago': d['tipo_pago'], **d['item_data']} for d in deudas]
+    datos_comunes = {
+        'fecha_pago': timezone.localdate(),
+        'cuenta_bancaria_destino': None,
+        'numero_comprobante': '',
+        'descripcion': 'Registrado por el bot de Telegram',
+    }
+    return crear_grupo_solicitud(profile, items, datos_comunes, archivo_django)
 
 
 def tesoreros_con_telegram():

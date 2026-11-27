@@ -25,7 +25,7 @@ from decouple import config
 from voluntarios.models import PortalVoluntarioProfile
 from voluntarios.telegram_utils import normalizar_telefono, codigo_vigente
 from voluntarios.telegram_pagos import (
-    listar_deudas_para_bot, crear_solicitud_bot, tesoreros_con_telegram,
+    listar_deudas_para_bot, crear_solicitud_bot, crear_grupo_bot, tesoreros_con_telegram,
 )
 
 API = 'https://api.telegram.org/bot{token}/{metodo}'
@@ -252,33 +252,74 @@ class Command(BaseCommand):
         )
 
     # ---------- Pagos (etapa 2) ----------
+    def _teclado_deudas(self, deudas, sel):
+        filas = [[{'text': f'{"☑️" if i in sel else "▫️"} {d["label"]}', 'callback_data': f'tog:{i}'}]
+                 for i, d in enumerate(deudas)]
+        filas.append([{'text': '💰 Pagar todo', 'callback_data': 'all'}])
+        filas.append([{'text': '✅ Pagar seleccionados', 'callback_data': 'go'},
+                      {'text': '✖️ Cancelar', 'callback_data': 'cancel'}])
+        return filas
+
+    def _edit_markup(self, chat_id, message_id, botones):
+        try:
+            requests.post(API.format(token=self.token, metodo='editMessageReplyMarkup'),
+                          json={'chat_id': chat_id, 'message_id': message_id,
+                                'reply_markup': {'inline_keyboard': botones}}, timeout=10)
+        except Exception:
+            pass
+
     def _mostrar_deudas(self, chat_id, profile):
         deudas = listar_deudas_para_bot(profile.voluntario)
         if not deudas:
             ESTADOS.pop(chat_id, None)
             return self._enviar(chat_id, '🎉 ¡Estás al día! No tienes deudas pendientes.')
-        ESTADOS[chat_id] = {'paso': 'menu', 'deudas': deudas}
-        botones = [[{'text': d['label'], 'callback_data': f'pay:{i}'}] for i, d in enumerate(deudas)]
-        self._enviar(chat_id, '💸 ¿Qué quieres pagar? Elige una opción:', botones=botones)
+        ESTADOS[chat_id] = {'paso': 'menu', 'deudas': deudas, 'sel': set()}
+        self._enviar(
+            chat_id,
+            '💸 Marca lo que quieres pagar (puedes elegir varias) y toca '
+            '<b>Pagar seleccionados</b>, o usa <b>Pagar todo</b>:',
+            botones=self._teclado_deudas(deudas, set()),
+        )
 
     def _callback(self, cq):
         self._answer_callback(cq.get('id'))
         data = cq.get('data') or ''
         chat_id = cq['message']['chat']['id']
-        if not data.startswith('pay:'):
-            return
+        message_id = cq['message']['message_id']
         estado = ESTADOS.get(chat_id)
         deudas = estado.get('deudas') if estado else None
-        try:
-            idx = int(data.split(':', 1)[1])
-            deuda = deudas[idx]
-        except (ValueError, IndexError, TypeError):
+        if not deudas or estado.get('paso') != 'menu':
             return self._enviar(chat_id, 'Esa opción ya no está disponible. Escribe /pagar de nuevo.')
-        ESTADOS[chat_id] = {'paso': 'comprobante', 'deuda': deuda}
+
+        if data == 'cancel':
+            ESTADOS.pop(chat_id, None)
+            return self._enviar(chat_id, 'Listo, cancelado. Escribe /pagar cuando quieras.')
+
+        if data.startswith('tog:'):
+            try:
+                i = int(data.split(':', 1)[1])
+                if 0 <= i < len(deudas):
+                    estado['sel'].discard(i) if i in estado['sel'] else estado['sel'].add(i)
+            except ValueError:
+                pass
+            return self._edit_markup(chat_id, message_id, self._teclado_deudas(deudas, estado['sel']))
+
+        if data == 'all':
+            seleccion = list(deudas)
+        elif data == 'go':
+            if not estado['sel']:
+                return self._enviar(chat_id, 'Primero marca al menos una deuda ✍️')
+            seleccion = [deudas[i] for i in sorted(estado['sel'])]
+        else:
+            return
+
+        ESTADOS[chat_id] = {'paso': 'comprobante', 'seleccion': seleccion}
+        total = sum(d['item_data']['monto'] for d in seleccion)
+        detalle = '\n'.join(f'• {d["label"]}' for d in seleccion)
         self._enviar(
             chat_id,
-            f'Elegiste: <b>{deuda["label"]}</b>.\n\n'
-            '📎 Ahora mándame la <b>foto o PDF del comprobante</b> de la transferencia.',
+            f'Vas a pagar:\n{detalle}\n\n<b>Total: {self._pesos(total)}</b>\n\n'
+            '📎 Ahora mándame la <b>foto o PDF del comprobante</b>.',
         )
 
     def _recibir_comprobante(self, chat_id, msg, estado):
@@ -289,25 +330,31 @@ class Command(BaseCommand):
         archivo, motivo = self._descargar_archivo(msg)
         if not archivo:
             return self._enviar(chat_id, f'No pude leer el comprobante ({motivo}). Reintenta.')
+        seleccion = estado.get('seleccion') or []
         try:
-            solicitud = crear_solicitud_bot(profile, estado['deuda'], archivo)
+            if len(seleccion) == 1:
+                obj = crear_solicitud_bot(profile, seleccion[0], archivo)
+                nombre, monto = obj.nombre_pago, obj.monto_solicitado
+            else:
+                grupo = crear_grupo_bot(profile, seleccion, archivo)
+                nombre, monto = f'{len(seleccion)} conceptos juntos', grupo.monto_total
         except ValueError as e:
             return self._enviar(chat_id, f'❌ {e}')
         ESTADOS.pop(chat_id, None)
         self._enviar(
             chat_id,
-            f'✅ ¡Recibido! Tu pago de <b>{solicitud.nombre_pago}</b> ({self._pesos(solicitud.monto_solicitado)}) '
+            f'✅ ¡Recibido! Tu pago de <b>{nombre}</b> ({self._pesos(monto)}) '
             'quedó <b>pendiente de revisión</b> del tesorero. Te avisamos cuando lo aprueben.',
             quitar_teclado=True,
         )
-        self._notificar_tesoreros(solicitud)
+        self._notificar_tesoreros(profile.voluntario, nombre, monto)
 
-    def _notificar_tesoreros(self, solicitud):
+    def _notificar_tesoreros(self, voluntario, nombre, monto):
         texto = (
             '🔔 <b>Nuevo pago por revisar</b>\n'
-            f'Voluntario: {solicitud.voluntario.nombre_completo()}\n'
-            f'Concepto: {solicitud.nombre_pago}\n'
-            f'Monto: {self._pesos(solicitud.monto_solicitado)}\n'
+            f'Voluntario: {voluntario.nombre_completo()}\n'
+            f'Concepto: {nombre}\n'
+            f'Monto: {self._pesos(monto)}\n'
             'Revísalo y apruébalo en el portal de Tesorería.'
         )
         for chat in tesoreros_con_telegram():
