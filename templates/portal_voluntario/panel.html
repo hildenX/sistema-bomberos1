@@ -89,7 +89,7 @@
     <script>
     async function vincularTelegram() {
         try {
-            const r = await fetch('/portal/telegram/generar-codigo/', { method: 'POST', credentials: 'include' });
+            const r = await fetch('/api/portal/telegram/generar-codigo/', { method: 'POST', credentials: 'include' });
             const d = await r.json();
             if (!d.success) { alert(d.error || 'No se pudo generar el código.'); return; }
             if (d.vinculado) { alert('Tu Telegram ya está vinculado.'); return; }

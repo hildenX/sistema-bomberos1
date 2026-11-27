@@ -72,10 +72,12 @@ class Command(BaseCommand):
             }
         elif quitar_teclado:
             data['reply_markup'] = {'remove_keyboard': True}
-        requests.post(
+        r = requests.post(
             API.format(token=self.token, metodo='sendMessage'),
             json=data, timeout=20,
         )
+        if not r.ok or not r.json().get('ok'):
+            self.stderr.write(f'sendMessage FALLÓ ({r.status_code}): {r.text[:300]}')
 
     # ---------- Lógica ----------
     def _procesar(self, upd):
