@@ -13,6 +13,7 @@ Reglas de la etapa 2:
 Correr como servicio:  python manage.py run_telegram_bot
 Variables de entorno: TELEGRAM_BOT_TOKEN (obligatoria), GROQ_API_KEY (opcional, tono amigable).
 """
+import threading
 import time
 
 import requests
@@ -57,11 +58,15 @@ class Command(BaseCommand):
                 continue
             for upd in updates:
                 offset = upd['update_id'] + 1
-                close_old_connections()
-                try:
-                    self._procesar(upd)
-                except Exception as e:
-                    self.stderr.write(f'Error procesando update: {e}')
+                # Cada update en su propio hilo: una llamada lenta (IA) no bloquea a los demás.
+                threading.Thread(target=self._procesar_seguro, args=(upd,), daemon=True).start()
+
+    def _procesar_seguro(self, upd):
+        close_old_connections()
+        try:
+            self._procesar(upd)
+        except Exception as e:
+            self.stderr.write(f'Error procesando update: {e}')
 
     # ---------- API de Telegram ----------
     def _get_updates(self, offset):
@@ -386,16 +391,19 @@ class Command(BaseCommand):
                 'https://api.groq.com/openai/v1/chat/completions',
                 headers={'Authorization': f'Bearer {self.groq_key}'},
                 json={
-                    'model': 'llama-3.3-70b-versatile',
+                    'model': 'openai/gpt-oss-20b',
+                    'reasoning_effort': 'low',  # el modelo "razona"; sin esto gasta los tokens pensando
                     'messages': [
                         {'role': 'system', 'content': system + ' ' + contexto},
                         {'role': 'user', 'content': texto},
                     ],
-                    'temperature': 0.4, 'max_tokens': 300,
+                    'temperature': 0.4, 'max_tokens': 400,
                 },
-                timeout=20,
+                timeout=15,
             )
-            contenido = r.json()['choices'][0]['message']['content'].strip()
+            contenido = (r.json()['choices'][0]['message'].get('content') or '').strip()
+            if not contenido:
+                raise ValueError('respuesta vacía')
         except Exception as e:
             self.stderr.write(f'Groq error: {e}')
             contenido = (f'Tus deudas: {resumen}. Escribe /pagar para registrar un pago.'
