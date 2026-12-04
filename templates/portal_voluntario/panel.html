@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=2">
 </head>
 <body>
     <div id="portalPanel" class="pv">
@@ -42,6 +42,14 @@
                 <section class="pv-panel">
                     <h2>Mis solicitudes de pago</h2>
                     <div id="solicitudesHistorial"></div>
+                </section>
+
+                <section class="pv-panel">
+                    <div class="pv-asis-head">
+                        <h2>Mis asistencias</h2>
+                        <select id="pvAsisAnio" aria-label="Año"></select>
+                    </div>
+                    <div id="pvAsistencias"><div class="pv-vacio">Cargando…</div></div>
                 </section>
             </div>
 
@@ -106,6 +114,6 @@
         }
     }
     </script>
-    <script src="{% static 'js/portal-voluntario.js' %}?v=7"></script>
+    <script src="{% static 'js/portal-voluntario.js' %}?v=8"></script>
 </body>
 </html>

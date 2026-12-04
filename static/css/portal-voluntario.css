@@ -143,3 +143,18 @@ select option { background: var(--pv-card); color: var(--pv-ink); }
   .pv-campos { grid-template-columns: 1fr; }
   .pv-sol-top { flex-direction: column; }
 }
+
+/* Mis asistencias */
+.pv-asis-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pv-asis-head select { width: auto; }
+.pv-asis-total { display: grid; margin-bottom: 14px; }
+.pv-asis-total b { font-size: 2rem; font-weight: 700; line-height: 1.15; }
+.pv-asis-total span { color: var(--pv-soft); font-size: .85rem; }
+.pv-asis-tipos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pv-asis-tipos li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: baseline; }
+.pv-asis-tipos em { font-style: normal; font-weight: 600; min-width: 3.5em; text-align: right; }
+.pv-barra { grid-column: 1 / -1; display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+.pv-barra i { display: block; height: 100%; background: var(--pv-green); }
+#pvAsistencias h3 { font-size: .9rem; margin: 18px 0 8px; }
+.pv-asis-ult { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .88rem; }
+.pv-asis-ult span { color: var(--pv-soft); margin-right: 8px; font-variant-numeric: tabular-nums; }

@@ -86,6 +86,7 @@ urlpatterns = [
     path('portal/auth/check/', portal_views.portal_check_auth_view, name='portal_check_auth'),
     path('portal/auth/change-password/', portal_views.portal_change_password_view, name='portal_change_password'),
     path('portal/dashboard/', portal_views.portal_dashboard_view, name='portal_dashboard'),
+    path('portal/asistencias/', portal_views.portal_asistencias_view, name='portal_asistencias'),
     path('portal/telegram/generar-codigo/', portal_views.portal_telegram_generar_codigo_view, name='portal_telegram_generar_codigo'),
     path('portal/solicitudes/', portal_views.portal_solicitudes_view, name='portal_solicitudes'),
     path('portal/solicitudes/grupo/', portal_views.portal_solicitudes_grupo_view, name='portal_solicitudes_grupo'),

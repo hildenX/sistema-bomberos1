@@ -416,12 +416,43 @@
         renderCarrito();
     }
 
+    async function loadAsistencias(anio) {
+        const cont = document.getElementById('pvAsistencias');
+        const sel = document.getElementById('pvAsisAnio');
+        if (!cont) return;
+        try {
+            const d = await request('/api/portal/asistencias/' + (anio ? `?anio=${anio}` : ''));
+            sel.innerHTML = d.anios.map((a) => `<option value="${a}"${a === d.anio ? ' selected' : ''}>${a}</option>`).join('');
+            if (!d.total_eventos) {
+                cont.innerHTML = `<div class="pv-vacio">No hay actividades registradas en ${d.anio}.</div>`;
+                return;
+            }
+            const filas = d.por_tipo.map((t) => `
+                <li><span>${escapeHtml(t.tipo)}</span><b>${t.asistidas} de ${t.total}</b><em>${t.porcentaje}%</em>
+                    <i class="pv-barra"><i style="width:${t.porcentaje}%"></i></i></li>`).join('');
+            const ultimas = d.ultimas.length
+                ? `<h3>Últimas asistencias</h3><ul class="pv-asis-ult">${d.ultimas.map((u) => {
+                    const [y, m, dd] = u.fecha.split('-');
+                    return `<li><span>${dd}/${m}/${y}</span>${escapeHtml(u.tipo)}${u.descripcion ? ' · ' + escapeHtml(u.descripcion) : ''}</li>`;
+                }).join('')}</ul>`
+                : '';
+            cont.innerHTML = `
+                <div class="pv-asis-total"><b>${d.porcentaje}%</b><span>${d.asistidas} de ${d.total_eventos} actividades en ${d.anio}</span></div>
+                <ul class="pv-asis-tipos">${filas}</ul>
+                ${ultimas}`;
+        } catch (err) {
+            cont.innerHTML = `<div class="pv-vacio">${escapeHtml(err.message)}</div>`;
+        }
+    }
+
     async function initPanel() {
         const panel = document.getElementById('portalPanel');
         if (!panel) return;
 
         bindDashboardActions();
         await loadDashboard();
+        document.getElementById('pvAsisAnio').addEventListener('change', (e) => loadAsistencias(e.target.value));
+        loadAsistencias();
 
         document.getElementById('solicitudForm').addEventListener('submit', async (event) => {
             event.preventDefault();
