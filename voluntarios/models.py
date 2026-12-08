@@ -1853,3 +1853,22 @@ class ReporteGuardia(models.Model):
 
     def __str__(self):
         return f"{self.get_tipo_display()} - {self.fecha_hora:%d/%m/%Y}"
+
+
+class HojaDatos(models.Model):
+    """
+    Hoja "Datos de Llamados" llenada desde el portal. Los campos están definidos
+    en voluntarios/hoja_datos.py; aquí se guardan tal cual en `datos`.
+    """
+    datos = models.JSONField(default=dict)
+    registrado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='hojas_datos')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+        verbose_name = 'Hoja de Datos'
+        verbose_name_plural = 'Hojas de Datos'
+
+    def __str__(self):
+        return f"{self.datos.get('codigo') or 'Sin código'} - {self.datos.get('fecha') or 'sin fecha'}"

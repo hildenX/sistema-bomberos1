@@ -1163,3 +1163,51 @@ class PortalGuardiasAPITest(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get('/api/portal/guardias/').status_code, 401)
         self.assertEqual(self.client.get('/api/portal/guardias/voluntarios/').status_code, 401)
+
+
+class PortalHojaDatosTest(TestCase):
+    URL = '/api/portal/hojas-datos/'
+
+    def setUp(self):
+        self.ana, self.beto = [
+            Voluntario.objects.create(
+                nombre=n, apellido_paterno='Hoja', rut=r, clave_bombero=c,
+                fecha_nacimiento=date(1990, 1, 1), fecha_ingreso=date(2015, 1, 1), estado_bombero='activo',
+            ).portal_profile.user for n, r, c in [('Ana', '11111111-1', '101'), ('Beto', '22222222-2', '102')]
+        ]
+        self.client.force_login(self.ana)
+
+    def _guardar(self, datos):
+        return self.client.post(self.URL, json.dumps({'datos': datos}), content_type='application/json')
+
+    def test_pagina_tiene_todos_los_campos(self):
+        from voluntarios.hoja_datos import CAMPOS
+        html = self.client.get('/portal/hoja-datos/').content.decode()
+        for name in CAMPOS:
+            self.assertEqual(html.count(f' name="{name}"'), 1, name)
+        self.client.logout()
+        self.assertEqual(self.client.get('/portal/hoja-datos/').status_code, 302)
+
+    def test_guardar_editar_y_pdf(self):
+        r = self._guardar({'codigo': '10-0-1', 'fecha': '2026-12-08', 'direccion': 'los ñandúes', 'uso_casa': True, 'inventado': 'x'})
+        self.assertEqual(r.status_code, 201)
+        url = f"{self.URL}{r.json()['hoja']['id']}/"
+        self.assertEqual(self.client.get(url).json()['datos'],
+                         {'codigo': '10-0-1', 'fecha': '2026-12-08', 'direccion': 'LOS ÑANDÚES', 'uso_casa': True})
+        self.assertEqual(self.client.put(url, json.dumps({'datos': {'codigo': '10-4'}}), content_type='application/json').status_code, 200)
+        self.assertEqual([h['codigo'] for h in self.client.get(self.URL).json()['hojas']], ['10-4'])
+        pdf = self.client.get(f'{url}pdf/')
+        self.assertTrue(pdf.content.startswith(b'%PDF'))
+        self.assertIn('Hoja_de_datos_10-4_', pdf['Content-Disposition'])
+
+    def test_rechaza_invalidos(self):
+        for datos in ({}, None, {'fecha': 'ayer'}, {'codigo': 'x' * 301}):
+            self.assertEqual(self._guardar(datos).status_code, 400)
+
+    def test_nadie_ve_hojas_ajenas(self):
+        url = f"{self.URL}{self._guardar({'codigo': '10-1'}).json()['hoja']['id']}/"
+        self.client.force_login(self.beto)
+        self.assertEqual(self.client.get(self.URL).json()['hojas'], [])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(f'{url}pdf/').status_code, 404)
+        self.assertEqual(self.client.delete(url).status_code, 404)

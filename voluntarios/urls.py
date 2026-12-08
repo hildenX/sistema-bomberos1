@@ -24,6 +24,7 @@ from . import beneficios_simple_views
 from . import deudores_views
 from . import portal_views
 from . import guardias_views
+from . import hoja_datos_views
 
 router = DefaultRouter()
 # Voluntarios y relacionados
@@ -90,6 +91,9 @@ urlpatterns = [
     path('portal/guardias/', guardias_views.portal_guardias_view, name='portal_guardias'),
     path('portal/guardias/voluntarios/', guardias_views.portal_guardias_voluntarios_view, name='portal_guardias_voluntarios'),
     path('portal/guardias/<int:guardia_id>/', guardias_views.portal_guardia_detalle_view, name='portal_guardia_detalle'),
+    path('portal/hojas-datos/', hoja_datos_views.portal_hojas_view, name='portal_hojas_datos'),
+    path('portal/hojas-datos/<int:hoja_id>/', hoja_datos_views.portal_hoja_detalle_view, name='portal_hoja_datos_detalle'),
+    path('portal/hojas-datos/<int:hoja_id>/pdf/', hoja_datos_views.portal_hoja_pdf_view, name='portal_hoja_datos_pdf'),
     path('portal/asistencias/', portal_views.portal_asistencias_view, name='portal_asistencias'),
     path('portal/telegram/generar-codigo/', portal_views.portal_telegram_generar_codigo_view, name='portal_telegram_generar_codigo'),
     path('portal/solicitudes/', portal_views.portal_solicitudes_view, name='portal_solicitudes'),

@@ -156,8 +156,8 @@ select option { background: var(--pv-card); color: var(--pv-ink); }
   .pv-perfil-fila { flex-direction: column; gap: 10px; padding: 0 16px 16px; }
   .pv-perfil-datos { padding-top: 0; }
   .pv-avatar { width: 96px; height: 96px; margin-top: -48px; font-size: 1.8rem; }
-  .pv-tabs { padding: 0 4px; }
-  .pv-tabs a { flex: 1; padding-inline: 4px; text-align: center; font-size: .85rem; }
+  .pv-tabs { padding: 0 4px; overflow-x: auto; }
+  .pv-tabs a { flex: none; padding-inline: 11px; font-size: .9rem; }
   .pv-resumen { gap: 14px; }
   .pv-resumen .pv-btn { width: 100%; }
   .pv-deuda { grid-template-columns: minmax(0, 1fr) auto; }

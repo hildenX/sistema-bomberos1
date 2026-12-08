@@ -1,0 +1,67 @@
+/* Hoja "Datos de Llamados": misma apariencia que el formulario impreso del Cuerpo */
+:root { --hd-azul: #000080; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px 10px; background: #e0e0e0; color: #222; font-family: Arial, sans-serif; overscroll-behavior: none; }
+
+.hd-controles { position: sticky; top: 10px; z-index: 10; max-width: 800px; margin: 0 auto 20px; padding: 15px 20px; border-radius: 8px; background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.1); }
+.hd-controles-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+.hd-controles-top strong { font-size: 17px; }
+.hd-controles-top a { padding: 8px 14px; border-radius: 6px; background: #d32f2f; color: #fff; font-size: 13px; font-weight: bold; text-decoration: none; }
+.hd-controles p { margin: 10px 0; color: #595959; font-size: 14px; }
+.hd-controles p.is-error { color: #b71c1c; font-weight: bold; }
+.hd-botones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.hd-botones > * { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 5px; border: 2px solid transparent; border-radius: 8px; color: #fff; font: bold 13px Arial, sans-serif; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.hd-botones span { font-size: 24px; }
+.hd-botones > :hover { filter: brightness(.92); }
+.hd-botones > :disabled { opacity: .6; cursor: progress; }
+.hd-botones .is-naranjo { background: #c2560a; }
+.hd-botones .is-azul { background: #0d6efd; }
+.hd-botones .is-verde { background: #198754; }
+.hd-botones .is-rojo { background: #fff; border-color: #dc3545; color: #dc3545; }
+:focus-visible { outline: 2px solid #d32f2f; outline-offset: 2px; }
+
+.hd-pagina { display: flex; flex-direction: column; width: 210mm; min-height: 297mm; margin: 0 auto 20px; padding: 10mm 15mm; background: #fff; box-shadow: 0 5px 15px rgba(0,0,0,.2); color: var(--hd-azul); font-size: 14px; font-weight: bold; }
+.hd-pagina h2 { margin: 30px 0 20px; font-size: 16px; text-align: center; }
+.hd-pagina h2:first-child { margin-top: 10px; font-size: 20px; }
+.hd-cabecera { position: relative; display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; }
+.hd-logo { width: 200px; font-size: 12px; line-height: 1.2; text-align: center; }
+.hd-logo img { display: block; width: 150px; margin: 0 auto 5px; }
+.hd-cabecera h1 { position: absolute; top: 40px; left: 50%; margin: 0; transform: translateX(-50%); font-size: 24px; white-space: nowrap; }
+.hd-folio { display: grid; gap: 10px; width: 180px; }
+
+.hd-fila { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 10px; }
+.hd-fila:has(.hd-check) { gap: 14px; }
+.hd-fila.gap-1 { margin-top: 5px; }
+.hd-fila.gap-2 { margin-top: 12px; }
+.hd-fila.gap-3 { margin-top: 20px; }
+.hd-campo { display: flex; flex: 1 1 0; align-items: flex-end; gap: 5px; min-width: 0; }
+.hd-campo label, .hd-texto, .hd-nota, .hd-check { white-space: nowrap; }
+.hd-nota { font-size: 12px; font-weight: normal; }
+.hd-pagina input:not([type="checkbox"]) { flex: 1; width: 100%; min-width: 0; padding: 5px; border: 0; border-bottom: 1px solid var(--hd-azul); border-radius: 0; background: transparent; color: #000; font: bold 16px Arial, sans-serif; }
+.hd-pagina input[type="text"] { text-transform: uppercase; }
+.hd-pagina input:not([type="checkbox"]):focus { outline: 0; background: #f0f8ff; border-bottom-color: #d32f2f; box-shadow: 0 1px 0 #d32f2f; }
+.hd-campo button { padding: 5px 7px; border: 1px solid #ccc; border-radius: 4px; background: #e0e0e0; color: #333; font-size: 11px; cursor: pointer; }
+.hd-check { position: relative; display: flex; align-items: center; gap: 5px; padding: 5px 0; cursor: pointer; }
+.hd-check input { position: absolute; opacity: 0; }
+.hd-check i { display: grid; place-items: center; width: 14px; height: 14px; border: 1px solid var(--hd-azul); border-radius: 2px; color: #000; font: bold 16px/1 Arial, sans-serif; }
+.hd-check input:checked + i::after { content: '×'; }
+.hd-check input:focus-visible + i { outline: 2px solid #d32f2f; outline-offset: 2px; }
+.hd-pagina table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+.hd-pagina th { padding-bottom: 5px; font-size: 13px; text-align: left; }
+.hd-pagina td { padding: 5px 12px 5px 0; }
+.hd-pagina td div { display: flex; align-items: flex-end; gap: 5px; }
+.hd-firmas { display: flex; justify-content: space-between; margin-top: auto; padding-top: 70px; text-align: center; }
+.hd-firmas label { width: 300px; border-top: 1px solid var(--hd-azul); }
+.hd-pagina .hd-firmas input { display: block; margin-bottom: 5px; border-bottom-color: transparent; font: bold 14px 'Courier New', monospace; text-align: center; }
+
+dialog { width: min(560px, 94vw); max-height: 85vh; padding: 20px; border: 0; border-radius: 8px; }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog p { color: #595959; font-size: 14px; }
+.hd-dialogo-top { display: flex; justify-content: space-between; align-items: center; }
+.hd-dialogo-top h2 { margin: 0; color: var(--hd-azul); font-size: 19px; }
+.hd-dialogo-top button { width: 40px; height: 40px; border: 0; background: transparent; font-size: 26px; cursor: pointer; }
+.hd-hoja { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid #ddd; }
+.hd-hoja div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hd-hoja small { display: block; margin-top: 3px; color: #595959; }
+.hd-hoja button { padding: 10px 14px; border: 1px solid #0d6efd; border-radius: 6px; background: #0d6efd; color: #fff; font-weight: bold; cursor: pointer; }
+.hd-hoja button[data-borrar] { border-color: #dc3545; background: #fff; color: #dc3545; }

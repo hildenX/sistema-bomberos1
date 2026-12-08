@@ -5,7 +5,7 @@ from .models import (
     Uniforme, PiezaUniforme, ContadorUniformes,
     Cuota, PagoCuota, Beneficio, AsignacionBeneficio, PagoBeneficio,
     ConfiguracionCuotas, EstadoCuotasBombero, MovimientoFinanciero,
-    Felicitacion, LogoCompania, ReporteGuardia
+    Felicitacion, LogoCompania, ReporteGuardia, HojaDatos
 )
 
 @admin.register(Voluntario)
@@ -231,3 +231,8 @@ class ReporteGuardiaAdmin(admin.ModelAdmin):
     list_display = ['tipo', 'fecha_hora', 'a_cargo', 'registrado_por', 'created_at']
     list_filter = ['tipo', 'fecha_hora']
     filter_horizontal = ['conductores', 'voluntarios']
+
+
+@admin.register(HojaDatos)
+class HojaDatosAdmin(admin.ModelAdmin):
+    list_display = ['__str__', 'registrado_por', 'created_at', 'updated_at']
