@@ -1110,3 +1110,56 @@ class ComprobanteAnualTodosLosTiposTest(PortalGrupoBaseTest):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(len(mail.outbox[0].attachments), 1)
         self.assertIn('Comprobante anual', mail.outbox[0].subject)
+
+
+class PortalGuardiasAPITest(TestCase):
+
+    def setUp(self):
+        self.ana, self.beto, self.caro = [
+            Voluntario.objects.create(
+                nombre=n, apellido_paterno='Guardia', rut=r, clave_bombero=c,
+                fecha_nacimiento=date(1990, 1, 1), fecha_ingreso=date(2015, 1, 1), estado_bombero='activo',
+            ) for n, r, c in [('Ana', '11111111-1', '101'), ('Beto', '22222222-2', '102'), ('Caro', '33333333-3', '103')]
+        ]
+        self.client.force_login(self.ana.portal_profile.user)
+
+    def _registrar(self, **cambios):
+        datos = {
+            'tipo': 'nocturna', 'fecha': '2026-01-10', 'hora': '22:00', 'a_cargo': self.beto.id,
+            'conductores': [self.beto.id], 'voluntarios': [self.ana.id, self.beto.id], 'observaciones': 'ok', **cambios,
+        }
+        return self.client.post('/api/portal/guardias/', json.dumps(datos), content_type='application/json')
+
+    def _guardias_de(self, voluntario):
+        self.client.force_login(voluntario.portal_profile.user)
+        return self.client.get('/api/portal/guardias/').json()['guardias']
+
+    def test_aparece_a_los_participantes_y_no_a_otros(self):
+        guardia = self._registrar()
+        self.assertEqual(guardia.status_code, 201)
+        self.assertEqual([v['id'] for v in guardia.json()['guardia']['voluntarios']], [self.ana.id])
+        self.assertEqual(guardia.json()['guardia']['hora'], '22:00')
+        self.assertEqual([g['mi_rol'] for g in self._guardias_de(self.ana)], ['Voluntario'])
+        self.assertEqual([g['mi_rol'] for g in self._guardias_de(self.beto)], ['A cargo'])
+        self.assertEqual(self._guardias_de(self.caro), [])
+
+    def test_rechaza_datos_invalidos(self):
+        self.assertEqual(self._registrar(tipo='otra').status_code, 400)
+        self.assertEqual(self._registrar(a_cargo=None).status_code, 400)
+        self.assertEqual(self._registrar(fecha='2099-01-01').status_code, 400)
+        self.assertEqual(self._registrar(voluntarios=[99999]).status_code, 400)
+        self.assertEqual(self._registrar(voluntarios='x').status_code, 400)
+        self.assertEqual(self._registrar().status_code, 201)
+        self.assertEqual(self._registrar().status_code, 409)
+
+    def test_solo_borra_quien_la_registro(self):
+        url = f"/api/portal/guardias/{self._registrar().json()['guardia']['id']}/"
+        self.client.force_login(self.beto.portal_profile.user)
+        self.assertEqual(self.client.delete(url).status_code, 404)
+        self.client.force_login(self.ana.portal_profile.user)
+        self.assertEqual(self.client.delete(url).status_code, 200)
+
+    def test_requiere_sesion(self):
+        self.client.logout()
+        self.assertEqual(self.client.get('/api/portal/guardias/').status_code, 401)
+        self.assertEqual(self.client.get('/api/portal/guardias/voluntarios/').status_code, 401)

@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=4">
 </head>
 <body>
     <div id="portalPanel" class="pv">
@@ -29,6 +29,7 @@
             </div>
             <nav class="pv-tabs" aria-label="Secciones del perfil">
                 <a href="#inicio" data-tab="inicio">Inicio</a>
+                <a href="#guardias" data-tab="guardias">Guardias</a>
                 <a href="#finanzas" data-tab="finanzas">Finanzas</a>
                 <a href="#asistencias" data-tab="asistencias">Asistencias</a>
             </nav>
@@ -53,6 +54,66 @@
                         <dl class="pv-ficha" id="pvFicha"></dl>
                     </section>
                 </aside>
+            </div>
+        </div>
+
+        <div class="pv-vista" id="vista-guardias" hidden>
+            <div class="pv-grid">
+                <section class="pv-panel">
+                    <h2>Registrar guardia</h2>
+                    <form id="guardiaForm" class="pv-form" data-logo="{% static 'img/logobomba.png' %}">
+                        <div>
+                            <label for="guardia_tipo">Tipo de guardia</label>
+                            <select id="guardia_tipo" name="tipo" required>
+                                <option value="">Selecciona un tipo</option>
+                                <option value="nocturna">Guardia Nocturna</option>
+                                <option value="diurna">Guardia Diurna</option>
+                                <option value="preventiva">Guardia Preventiva</option>
+                                <option value="chequeo">Chequeo General</option>
+                            </select>
+                        </div>
+                        <div class="pv-campos">
+                            <div>
+                                <label for="guardia_fecha">Fecha</label>
+                                <input id="guardia_fecha" name="fecha" type="date" required>
+                            </div>
+                            <div>
+                                <label for="guardia_hora">Hora</label>
+                                <input id="guardia_hora" name="hora" type="time" required>
+                            </div>
+                        </div>
+                        <div class="pv-selector" data-selector="a_cargo">
+                            <label for="guardia_a_cargo">Oficial o voluntario a cargo</label>
+                            <div class="pv-chips"></div>
+                            <input id="guardia_a_cargo" type="search" autocomplete="off" placeholder="Busca por nombre o clave">
+                            <div class="pv-opciones"></div>
+                        </div>
+                        <div class="pv-selector" data-selector="conductores">
+                            <label for="guardia_conductores">Conductores <span class="pv-opc">(opcional)</span></label>
+                            <div class="pv-chips"></div>
+                            <input id="guardia_conductores" type="search" autocomplete="off" placeholder="Busca por nombre o clave">
+                            <div class="pv-opciones"></div>
+                        </div>
+                        <div class="pv-selector" data-selector="voluntarios">
+                            <label for="guardia_voluntarios">Voluntarios</label>
+                            <div class="pv-chips"></div>
+                            <input id="guardia_voluntarios" type="search" autocomplete="off" placeholder="Busca por nombre o clave">
+                            <div class="pv-opciones"></div>
+                        </div>
+                        <div>
+                            <label for="guardia_observaciones">Observaciones <span class="pv-opc">(opcional)</span></label>
+                            <textarea id="guardia_observaciones" name="observaciones"></textarea>
+                        </div>
+                        <button class="pv-btn is-pri is-full" type="submit">Registrar guardia</button>
+                        <div id="guardiaError" class="pv-msg is-error" role="alert"></div>
+                        <div id="guardiaOk" class="pv-msg is-ok" role="status"></div>
+                    </form>
+                </section>
+                <section class="pv-panel">
+                    <h2>Mis guardias</h2>
+                    <div class="pv-asis-total" id="pvGuardiasTotal"></div>
+                    <div id="pvGuardias"><div class="pv-vacio">Cargando…</div></div>
+                </section>
             </div>
         </div>
 
@@ -144,6 +205,6 @@
         }
     }
     </script>
-    <script src="{% static 'js/portal-voluntario.js' %}?v=9"></script>
+    <script src="{% static 'js/portal-voluntario.js' %}?v=10"></script>
 </body>
 </html>

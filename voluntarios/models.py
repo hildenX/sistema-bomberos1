@@ -1821,3 +1821,35 @@ class GrupoSolicitudPago(models.Model):
 
     def __str__(self):
         return f'Grupo #{self.id} - {self.voluntario} - {self.estado}'
+
+
+# ==================== GUARDIAS ====================
+
+class ReporteGuardia(models.Model):
+    """
+    Guardia realizada, registrada desde el portal por el voluntario de guardia.
+    """
+    TIPO_CHOICES = [
+        ('nocturna', 'Guardia Nocturna'),
+        ('diurna', 'Guardia Diurna'),
+        ('preventiva', 'Guardia Preventiva'),
+        ('chequeo', 'Chequeo General'),
+    ]
+
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES)
+    fecha_hora = models.DateTimeField()
+    a_cargo = models.ForeignKey(Voluntario, on_delete=models.PROTECT, related_name='guardias_a_cargo')
+    conductores = models.ManyToManyField(Voluntario, blank=True, related_name='guardias_conductor')
+    voluntarios = models.ManyToManyField(Voluntario, blank=True, related_name='guardias_voluntario')
+    observaciones = models.TextField(blank=True, default='')
+
+    registrado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='guardias_registradas')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-fecha_hora', '-id']
+        verbose_name = 'Reporte de Guardia'
+        verbose_name_plural = 'Reportes de Guardia'
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} - {self.fecha_hora:%d/%m/%Y}"

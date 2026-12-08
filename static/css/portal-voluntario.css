@@ -157,7 +157,7 @@ select option { background: var(--pv-card); color: var(--pv-ink); }
   .pv-perfil-datos { padding-top: 0; }
   .pv-avatar { width: 96px; height: 96px; margin-top: -48px; font-size: 1.8rem; }
   .pv-tabs { padding: 0 4px; }
-  .pv-tabs a { flex: 1; padding-inline: 6px; text-align: center; }
+  .pv-tabs a { flex: 1; padding-inline: 4px; text-align: center; font-size: .85rem; }
   .pv-resumen { gap: 14px; }
   .pv-resumen .pv-btn { width: 100%; }
   .pv-deuda { grid-template-columns: minmax(0, 1fr) auto; }
@@ -194,3 +194,28 @@ select option { background: var(--pv-card); color: var(--pv-ink); }
 .pv-ficha div { display: flex; justify-content: space-between; gap: 16px; }
 .pv-ficha dt { color: var(--pv-soft); }
 .pv-ficha dd { margin: 0; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+
+/* Guardias */
+.pv-form { display: grid; gap: 14px; }
+.pv-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.pv-chips:empty { display: none; }
+.pv-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; border-radius: 6px; background: var(--pv-card-2); border: 1px solid #3d3d44; font-size: .85rem; }
+.pv-chip button { width: 28px; height: 28px; border: 0; border-radius: 4px; background: transparent; color: var(--pv-soft); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.pv-chip button:hover { color: #f08a80; }
+.pv-opciones:empty { display: none; }
+.pv-opciones { margin-top: 4px; border: 1px solid var(--pv-line); border-radius: 6px; overflow: hidden; }
+.pv-opciones button { display: block; width: 100%; padding: 11px 12px; border: 0; border-bottom: 1px solid var(--pv-line); background: var(--pv-card-2); color: var(--pv-ink); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+.pv-opciones button:last-child { border-bottom: 0; }
+.pv-opciones button:hover, .pv-opciones button:focus-visible { background: #323238; outline: none; }
+.pv-opciones p { margin: 0; padding: 11px 12px; color: var(--pv-soft); font-size: .88rem; }
+.pv-guardia { border-top: 1px solid var(--pv-line); }
+.pv-guardia summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; cursor: pointer; list-style: none; }
+.pv-guardia summary::-webkit-details-marker { display: none; }
+.pv-guardia summary b { font-weight: 600; }
+.pv-guardia summary small { display: block; margin-top: 2px; color: var(--pv-soft); font-size: .8rem; }
+.pv-guardia summary .pv-pill { flex: none; }
+.pv-guardia dl { margin: 0; font-size: .9rem; line-height: 1.5; }
+.pv-guardia dt { color: var(--pv-soft); font-size: .78rem; font-weight: 600; }
+.pv-guardia dd { margin: 0 0 10px; overflow-wrap: anywhere; }
+.pv-obs { white-space: pre-line; }
+.pv-guardia-acc { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 14px; }
