@@ -260,6 +260,7 @@
             }));
             (d.beneficios || []).forEach((b) => window.agregarBeneficioCarrito(b.asignacion_id));
             (d.rifas || []).filter((r) => r.puede_pagar).forEach((r) => window.agregarRifaCarrito(r.asignacion_id));
+            irATab('finanzas');
             document.getElementById('solicitudFormPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
 
@@ -392,6 +393,92 @@
         }).join('');
     }
 
+    const TABS = ['inicio', 'finanzas', 'asistencias'];
+    let asistenciasCache = null;  // año en curso, para la vista Inicio
+
+    function aplicarTab() {
+        const hash = window.location.hash.slice(1);
+        const activa = TABS.includes(hash) ? hash : 'inicio';
+        TABS.forEach((t) => { document.getElementById(`vista-${t}`).hidden = t !== activa; });
+        document.querySelectorAll('.pv-tabs a').forEach((a) => {
+            if (a.dataset.tab === activa) a.setAttribute('aria-current', 'page');
+            else a.removeAttribute('aria-current');
+        });
+    }
+
+    function irATab(tab) {
+        window.location.hash = tab;
+        aplicarTab();
+    }
+
+    const fechaCorta = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    function renderPerfil(usuario) {
+        const vol = usuario.voluntario;
+        document.getElementById('portalNombre').textContent = vol.nombre;
+        document.getElementById('portalCargo').textContent = vol.cargos.length ? vol.cargos.join(' · ') : vol.tipo;
+        document.getElementById('portalIdent').textContent = [
+            vol.clave ? `Clave ${vol.clave}` : '',
+            vol.anios_servicio ? `${vol.anios_servicio} año${vol.anios_servicio === 1 ? '' : 's'} de servicio` : '',
+        ].filter(Boolean).join(' · ');
+
+        const avatar = document.getElementById('portalAvatar');
+        avatar.textContent = vol.nombre.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+        if (vol.foto) {
+            const img = new Image();
+            img.alt = '';
+            img.onload = () => avatar.replaceChildren(img);
+            img.src = vol.foto;
+        }
+
+        document.getElementById('pvFicha').innerHTML = [
+            ['RUN', vol.rut], ['Usuario', usuario.username], ['Compañía', vol.compania],
+            ['Ingreso', vol.fecha_ingreso ? fechaCorta(vol.fecha_ingreso) : ''], ['Teléfono', vol.telefono], ['Correo', vol.email],
+        ].filter(([, v]) => v).map(([n, v]) => `<div><dt>${n}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
+    }
+
+    function renderInicio() {
+        if (!dashboardCache) return;
+        const total = deudasTotales().total;
+        document.getElementById('pvMiniFinanzas').innerHTML = `
+            <h2>Mis finanzas</h2>
+            <div class="pv-asis-total"><b>${money(total)}</b><span>${total ? 'pendiente de pago' : 'Estás al día'}</span></div>
+            <a class="pv-btn ${total ? 'is-pri' : 'is-sec'} is-full" href="#finanzas">${total ? 'Ver y pagar' : 'Ver mis pagos'}</a>`;
+
+        const a = asistenciasCache;
+        document.getElementById('pvMiniAsistencia').innerHTML = `
+            <h2>Mi asistencia</h2>
+            ${a && a.total_eventos
+                ? `<div class="pv-asis-total"><b>${a.porcentaje}%</b><span>${a.asistidas} de ${a.total_eventos} actividades en ${a.anio}</span></div>`
+                : `<div class="pv-asis-total"><span>${a ? `Sin actividades registradas en ${a.anio}` : 'No disponible por ahora'}</span></div>`}
+            <a class="pv-btn is-sec is-full" href="#asistencias">Ver detalle</a>`;
+
+        const actividad = [
+            ...((a && a.ultimas) || []).map((u) => ({
+                fecha: u.fecha, titulo: `Asististe a: ${u.tipo}`, detalle: u.descripcion,
+            })),
+            ...(dashboardCache.grupos_solicitud || []).filter((g) => g.fecha_pago).map((g) => {
+                const [label, clase] = ESTADO_PV[g.estado] || [g.estado_label, ''];
+                return {
+                    fecha: g.fecha_pago, titulo: `Enviaste un pago de ${money(g.monto_total)}`,
+                    detalle: capital(resumirItems(g.items).join(' · ')), pill: `<span class="pv-pill ${clase}">${escapeHtml(label)}</span>`,
+                };
+            }),
+        ].sort((x, y) => y.fecha.localeCompare(x.fecha)).slice(0, 15);
+
+        renderList('pvActividad', actividad,
+            '<div class="pv-vacio">Aquí irán apareciendo tus asistencias y tus pagos.</div>',
+            (i) => `
+                <article class="pv-post">
+                    <div>
+                        <b>${escapeHtml(i.titulo)}</b>
+                        ${i.detalle ? `<p>${escapeHtml(i.detalle)}</p>` : ''}
+                        <time datetime="${i.fecha}">${fechaCorta(i.fecha)}</time>
+                    </div>
+                    ${i.pill || ''}
+                </article>`);
+    }
+
     async function loadDashboard() {
         const auth = await request('/api/portal/auth/check/');
         if (!auth.authenticated) {
@@ -401,9 +488,7 @@
 
         const data = await request('/api/portal/dashboard/');
         dashboardCache = data.dashboard;
-        const vol = data.dashboard.usuario.voluntario;
-        document.getElementById('portalNombre').textContent = vol.nombre;
-        document.getElementById('portalIdent').textContent = [vol.clave ? `Clave ${vol.clave}` : '', vol.rut ? `RUN ${vol.rut}` : '', `Usuario ${data.dashboard.usuario.username}`].filter(Boolean).join(' · ');
+        renderPerfil(data.dashboard.usuario);
         document.getElementById('portalAvisoClave').hidden = !data.dashboard.usuario.must_change_password;
 
         renderHistorial(data.dashboard.grupos_solicitud || []);
@@ -414,6 +499,7 @@
         ).join('');
 
         renderCarrito();
+        renderInicio();
     }
 
     async function loadAsistencias(anio) {
@@ -422,6 +508,7 @@
         if (!cont) return;
         try {
             const d = await request('/api/portal/asistencias/' + (anio ? `?anio=${anio}` : ''));
+            if (!anio) asistenciasCache = d;
             sel.innerHTML = d.anios.map((a) => `<option value="${a}"${a === d.anio ? ' selected' : ''}>${a}</option>`).join('');
             if (!d.total_eventos) {
                 cont.innerHTML = `<div class="pv-vacio">No hay actividades registradas en ${d.anio}.</div>`;
@@ -450,9 +537,11 @@
         if (!panel) return;
 
         bindDashboardActions();
-        await loadDashboard();
+        window.addEventListener('hashchange', aplicarTab);
+        aplicarTab();
+        await Promise.all([loadAsistencias(), loadDashboard()]);
+        renderInicio();
         document.getElementById('pvAsisAnio').addEventListener('change', (e) => loadAsistencias(e.target.value));
-        loadAsistencias();
 
         document.getElementById('solicitudForm').addEventListener('submit', async (event) => {
             event.preventDefault();

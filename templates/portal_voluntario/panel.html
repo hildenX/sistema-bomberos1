@@ -8,21 +8,30 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=3">
 </head>
 <body>
     <div id="portalPanel" class="pv">
-        <header class="pv-head">
-            <div>
-                <p class="pv-marca">Portal del Voluntario · Sexta Compañía</p>
-                <h1 id="portalNombre">Cargando…</h1>
-                <p class="pv-ident" id="portalIdent"></p>
+        <header class="pv-perfil">
+            <div class="pv-portada"><p class="pv-marca">Portal del Voluntario · Sexta Compañía</p></div>
+            <div class="pv-perfil-fila">
+                <div class="pv-avatar" id="portalAvatar" aria-hidden="true"></div>
+                <div class="pv-perfil-datos">
+                    <h1 id="portalNombre">Cargando…</h1>
+                    <p class="pv-cargo" id="portalCargo"></p>
+                    <p class="pv-ident" id="portalIdent"></p>
+                </div>
+                <div class="pv-head-acc">
+                    <a class="pv-btn is-ghost" href="/portal/cambiar-clave/">Cambiar contraseña</a>
+                    <button class="pv-btn is-ghost" type="button" onclick="vincularTelegram()">Vincular Telegram</button>
+                    <button class="pv-btn is-ghost" type="button" onclick="cerrarSesionPortal()">Cerrar sesión</button>
+                </div>
             </div>
-            <div class="pv-head-acc">
-                <a class="pv-btn is-ghost" href="/portal/cambiar-clave/">Cambiar contraseña</a>
-                <button class="pv-btn is-ghost" type="button" onclick="vincularTelegram()">Vincular Telegram</button>
-                <button class="pv-btn is-ghost" type="button" onclick="cerrarSesionPortal()">Cerrar sesión</button>
-            </div>
+            <nav class="pv-tabs" aria-label="Secciones del perfil">
+                <a href="#inicio" data-tab="inicio">Inicio</a>
+                <a href="#finanzas" data-tab="finanzas">Finanzas</a>
+                <a href="#asistencias" data-tab="asistencias">Asistencias</a>
+            </nav>
         </header>
 
         <div id="portalAvisoClave" class="pv-aviso" hidden>
@@ -30,6 +39,24 @@
             <a class="pv-btn is-pri" href="/portal/cambiar-clave/">Cambiar ahora</a>
         </div>
 
+        <div class="pv-vista" id="vista-inicio">
+            <div class="pv-grid">
+                <section class="pv-panel">
+                    <h2>Mi actividad</h2>
+                    <div id="pvActividad"><div class="pv-vacio">Cargando…</div></div>
+                </section>
+                <aside class="pv-col pv-lado">
+                    <section class="pv-panel" id="pvMiniFinanzas"></section>
+                    <section class="pv-panel" id="pvMiniAsistencia"></section>
+                    <section class="pv-panel">
+                        <h2>Mi ficha</h2>
+                        <dl class="pv-ficha" id="pvFicha"></dl>
+                    </section>
+                </aside>
+            </div>
+        </div>
+
+        <div class="pv-vista" id="vista-finanzas" hidden>
         <section class="pv-resumen" id="pvResumen" aria-live="polite"></section>
 
         <div class="pv-grid">
@@ -42,14 +69,6 @@
                 <section class="pv-panel">
                     <h2>Mis solicitudes de pago</h2>
                     <div id="solicitudesHistorial"></div>
-                </section>
-
-                <section class="pv-panel">
-                    <div class="pv-asis-head">
-                        <h2>Mis asistencias</h2>
-                        <select id="pvAsisAnio" aria-label="Año"></select>
-                    </div>
-                    <div id="pvAsistencias"><div class="pv-vacio">Cargando…</div></div>
                 </section>
             </div>
 
@@ -93,6 +112,17 @@
                 </section>
             </aside>
         </div>
+        </div>
+
+        <div class="pv-vista" id="vista-asistencias" hidden>
+            <section class="pv-panel">
+                <div class="pv-asis-head">
+                    <h2>Mis asistencias</h2>
+                    <select id="pvAsisAnio" aria-label="Año"></select>
+                </div>
+                <div id="pvAsistencias"><div class="pv-vacio">Cargando…</div></div>
+            </section>
+        </div>
     </div>
     <script>
     async function vincularTelegram() {
@@ -114,6 +144,6 @@
         }
     }
     </script>
-    <script src="{% static 'js/portal-voluntario.js' %}?v=8"></script>
+    <script src="{% static 'js/portal-voluntario.js' %}?v=9"></script>
 </body>
 </html>

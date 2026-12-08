@@ -77,6 +77,14 @@ def _require_tesoreria(request):
     return rol, None
 
 
+def _cargos_vigentes(voluntario):
+    hoy = timezone.localdate()
+    cargos = voluntario.cargos.filter(
+        Q(fecha_fin__gte=hoy) | Q(fecha_fin__isnull=True, anio=hoy.year)
+    ).exclude(fecha_inicio__gt=hoy)
+    return list(dict.fromkeys(c.nombre_cargo for c in cargos))
+
+
 def _portal_user_payload(profile):
     return {
         'username': profile.user.username,
@@ -89,6 +97,12 @@ def _portal_user_payload(profile):
             'clave': profile.voluntario.clave_bombero,
             'compania': profile.voluntario.compania,
             'email': profile.voluntario.email,
+            'telefono': profile.voluntario.telefono,
+            'foto': profile.voluntario.foto.url if profile.voluntario.foto else None,
+            'tipo': profile.voluntario.get_tipo_voluntario_display(),
+            'cargos': _cargos_vigentes(profile.voluntario),
+            'fecha_ingreso': profile.voluntario.fecha_ingreso.isoformat() if profile.voluntario.fecha_ingreso else None,
+            'anios_servicio': profile.voluntario.antiguedad_detallada()['años'] if profile.voluntario.fecha_base_antiguedad else None,
         }
     }
 
