@@ -6,6 +6,7 @@ from django.urls import path, include
 from django.views.generic import TemplateView
 from django.conf import settings
 from django.conf.urls.static import static
+from decouple import config
 from voluntarios import cuotas_simple_views, ciclos_cuotas_simple_views, pdf_cuotas_views, configuracion_cuotas_simple_views, estado_cuotas_simple_views, beneficios_simple_views, voluntarios_simple_views, deudores_views, carga_masiva_views, ciclos_beneficios_simple_views, cuentas_views, rifa_views, inventario_excel_views, aniversario_views, hoja_datos_views
 
 # Helper para servir templates
@@ -180,7 +181,10 @@ urlpatterns = [
     path('reasignar-beneficios-manual.html', template('tesoreria/reasignar-beneficios-manual.html'), name='reasignar_beneficios'),
     path('test-ranking-externos.html', template('asistencias/test-ranking-externos.html'), name='test_ranking'),
     path('portal/', template('portal_voluntario/login.html'), name='portal_login_page'),
-    path('portal/panel/', template('portal_voluntario/panel.html'), name='portal_panel_page'),
+    path('portal/panel/', TemplateView.as_view(
+        template_name='portal_voluntario/panel.html',
+        extra_context={'telegram_activo': bool(config('TELEGRAM_BOT_TOKEN', default=''))},  # sin bot no se ofrece vincular
+    ), name='portal_panel_page'),
     path('portal/hoja-datos/', hoja_datos_views.hoja_datos_page, name='portal_hoja_datos_page'),
     path('portal/cambiar-clave/', template('portal_voluntario/cambiar-clave.html'), name='portal_cambiar_clave_page'),
 ]

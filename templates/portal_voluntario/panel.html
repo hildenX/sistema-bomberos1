@@ -23,7 +23,7 @@
                 </div>
                 <div class="pv-head-acc">
                     <a class="pv-btn is-ghost" href="/portal/cambiar-clave/">Cambiar contraseña</a>
-                    <button class="pv-btn is-ghost" type="button" onclick="vincularTelegram()">Vincular Telegram</button>
+                    {% if telegram_activo %}<button class="pv-btn is-ghost" type="button" onclick="vincularTelegram()">Vincular Telegram</button>{% endif %}
                     <button class="pv-btn is-ghost" type="button" onclick="cerrarSesionPortal()">Cerrar sesión</button>
                 </div>
             </div>
