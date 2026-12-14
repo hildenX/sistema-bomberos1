@@ -204,6 +204,15 @@ function generarMenuSegunRol(role) {
         });
     }
 
+    if (['Capit\u00e1n', 'Ayudante', 'Secretario', 'Director', 'Super Administrador'].includes(role)) {
+        menuItems.push({
+            titulo: 'GUARDIAS',
+            items: [
+                { icono: '&#9638;', texto: 'Rol de Guardias', url: '/rol-guardias.html' }
+            ]
+        });
+    }
+
     if (['Super Administrador'].includes(role)) {
         menuItems.push({
             titulo: 'UNIFORMES',

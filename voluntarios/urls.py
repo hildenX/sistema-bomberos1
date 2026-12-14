@@ -25,6 +25,7 @@ from . import deudores_views
 from . import portal_views
 from . import guardias_views
 from . import hoja_datos_views
+from . import rol_guardias_views
 
 router = DefaultRouter()
 # Voluntarios y relacionados
@@ -105,6 +106,11 @@ urlpatterns = [
     path('portal/tesoreria/solicitudes/grupo/<int:grupo_id>/accion/', portal_views.tesoreria_grupo_accion_view, name='portal_tesoreria_grupo_accion'),
     path('portal/tesoreria/credenciales/', portal_views.tesoreria_credenciales_portal_view, name='portal_tesoreria_credenciales'),
     
+    # Rol mensual de guardias
+    path('rol-guardias/', rol_guardias_views.rol_guardias_view, name='rol_guardias'),
+    path('rol-guardias/casilla/', rol_guardias_views.rol_guardias_casilla_view, name='rol_guardias_casilla'),
+    path('rol-guardias/importar/', rol_guardias_views.rol_guardias_importar_view, name='rol_guardias_importar'),
+
     # Finanzas - Endpoints SIMPLES
     path('movimientos-financieros/', finanzas_views.movimientos_api, name='movimientos_financieros'),
     path('finanzas/saldo-compania/', finanzas_views.saldo_api, name='saldo_compania'),

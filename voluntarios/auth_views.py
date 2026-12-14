@@ -14,7 +14,7 @@ from datetime import datetime
 from .permissions import obtener_permisos_usuario, obtener_rol_usuario
 
 # Roles de las cuentas del sistema (no incluye las cuentas del portal de voluntarios)
-ROLES_STAFF = ['Director', 'Secretario', 'Tesorero', 'Capitán', 'Ayudante', 'Super Administrador']
+ROLES_STAFF = ['Director', 'Secretario', 'Tesorero', 'Capitán', 'Ayudante', 'Super Administrador', 'Teniente Cuarto']
 
 
 # Cuentas por defecto del sistema y su rol. Las contrasenas NO van en el
@@ -27,6 +27,7 @@ USUARIOS_DEFAULT = {
     'capitan': {'role': 'Capitán'},
     'ayudante': {'role': 'Ayudante'},
     'superadmin': {'role': 'Super Administrador'},
+    'teniente4': {'role': 'Teniente Cuarto'},
 }
 
 

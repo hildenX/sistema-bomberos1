@@ -1,0 +1,84 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rol de Guardias - Sistema Bomberos</title>
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=1">
+</head>
+<body>
+{% csrf_token %}
+<header class="rg-barra">
+    <a class="rg-btn" id="rgVolver" href="/sistema.html" hidden>← Volver</a>
+    <div class="rg-mes">
+        <button class="rg-btn" type="button" id="rgAnterior" aria-label="Mes anterior">‹</button>
+        <input type="month" id="rgMes" aria-label="Mes">
+        <button class="rg-btn" type="button" id="rgSiguiente" aria-label="Mes siguiente">›</button>
+    </div>
+    <p class="rg-estado" id="rgEstado" role="status"></p>
+    <label class="rg-btn" id="rgSubir" hidden>Subir Excel
+        <input type="file" id="rgArchivo" accept=".xlsx">
+    </label>
+    <button class="rg-btn is-pri" type="button" id="rgImprimir">Imprimir</button>
+    <div class="rg-mes" id="rgCuenta" hidden>
+        <button class="rg-btn" type="button" id="rgAbrirClave">Cambiar contraseña</button>
+        <button class="rg-btn" type="button" id="rgSalir">Cerrar sesión</button>
+    </div>
+</header>
+
+<p class="rg-ayuda" id="rgAyuda" hidden>
+    Escribe el nombre o la clave y se guarda solo al salir de la casilla. Enter baja a la siguiente.
+    <span class="rg-marca is-desconocido">Naranjo</span>: no se reconoce entre los voluntarios activos.
+    <span class="rg-marca is-repetido">Rojo</span>: repetido en el mismo turno.
+</p>
+
+<main class="rg-scroll">
+    <div class="rg-hoja">
+        <div class="rg-titulo">
+            <img src="{% static 'img/logobomba.png' %}" alt="">
+            <h1 id="rgTitulo">GUARDIAS</h1>
+            <img src="{% static 'img/logobomba.png' %}" alt="">
+        </div>
+        <table class="rg-tabla">
+            <colgroup><col span="9"></colgroup>
+            <tbody id="rgCuerpo"></tbody>
+        </table>
+        <div id="rgPie"></div>
+    </div>
+</main>
+
+<dialog class="rg-clave" id="rgClave">
+    <form id="rgFormClave">
+        <h2>Cambiar contraseña</h2>
+        <label>Contraseña actual <input type="password" name="actual" autocomplete="current-password" required></label>
+        <label>Nueva contraseña <input type="password" name="nueva" autocomplete="new-password" minlength="8" required></label>
+        <label>Repite la nueva contraseña <input type="password" name="repetida" autocomplete="new-password" required></label>
+        <p class="rg-clave-error" id="rgClaveError" role="alert"></p>
+        <div class="rg-mes">
+            <button class="rg-btn" type="button" id="rgCerrarClave">Cancelar</button>
+            <button class="rg-btn is-pri" type="submit">Guardar</button>
+        </div>
+    </form>
+</dialog>
+
+<datalist id="rgVoluntarios"></datalist>
+
+<template id="rgLeyenda">
+    <div class="rg-leyenda">
+        <table>
+            <tr><th colspan="3">GUARDIAS DIURNAS</th></tr>
+            <tr><td>0 a 5 años servicios</td><td>6 a 10 años servicios</td><td>11 a 15 años servicios</td></tr>
+            <tr><td>4 GUARDIAS</td><td>3 GUARDIAS</td><td>2 GUARDIAS</td></tr>
+            <tr><th>GUARDIAS CONDUCTOR</th><td rowspan="4"></td><td>16 a 20 años servicios</td></tr>
+            <tr><td>TURNO N°1 de 09:00 a 14:00 hrs</td><td>1 Guardia</td></tr>
+            <tr><td>TURNO N°2 de 14:00 a 18:00 hrs</td><td>HONORARIOS</td></tr>
+            <tr><td>TURNO N°3 de 18:00 a 22:00 hrs</td><td>1 Guardia</td></tr>
+        </table>
+        <p>MÍNIMO 2 OPERADORES</p>
+    </div>
+</template>
+
+<script src="{% static 'js/rol-guardias.js' %}?v=1"></script>
+</body>
+</html>
