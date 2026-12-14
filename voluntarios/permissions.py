@@ -1,6 +1,6 @@
 """
 Sistema de permisos basado en roles
-Replica el sistema de permisos del p6p con 6 roles
+Replica el sistema de permisos del p6p con 7 roles
 """
 from rest_framework import permissions
 
@@ -15,6 +15,7 @@ class RolBomberos:
     TESORERO = 'Tesorero'
     DIRECTOR = 'Director'
     SUPER_ADMIN = 'Super Administrador'
+    TENIENTE_CUARTO = 'Teniente Cuarto'  # solo ve y llena el rol de guardias
     
     TODOS_LOS_ROLES = [
         AYUDANTE,
@@ -23,6 +24,7 @@ class RolBomberos:
         TESORERO,
         DIRECTOR,
         SUPER_ADMIN,
+        TENIENTE_CUARTO,
     ]
     
     # Definición de permisos por rol
@@ -30,6 +32,7 @@ class RolBomberos:
         AYUDANTE: {
             'voluntarios': {'view': True, 'create': False, 'edit': False, 'delete': False},
             'asistencias': {'view': True, 'create': True, 'edit': False, 'delete': False},
+            'guardias': {'view': True, 'create': False, 'edit': False, 'delete': False},
             'sanciones': {'view': False, 'create': False, 'edit': False, 'delete': False},
             'cargos': {'view': False, 'create': False, 'edit': False, 'delete': False},
             'felicitaciones': {'view': False, 'create': False, 'edit': False, 'delete': False},
@@ -44,6 +47,7 @@ class RolBomberos:
         CAPITAN: {
             'voluntarios': {'view': True, 'create': False, 'edit': False, 'delete': False},
             'asistencias': {'view': True, 'create': True, 'edit': True, 'delete': False},
+            'guardias': {'view': True, 'create': False, 'edit': False, 'delete': False},
             'sanciones': {'view': True, 'create': True, 'edit': False, 'delete': False},  # Solo suspensiones
             'cargos': {'view': False, 'create': False, 'edit': False, 'delete': False},
             'felicitaciones': {'view': False, 'create': False, 'edit': False, 'delete': False},
@@ -58,6 +62,7 @@ class RolBomberos:
         SECRETARIO: {
             'voluntarios': {'view': True, 'create': True, 'edit': True, 'delete': True},
             'asistencias': {'view': True, 'create': True, 'edit': True, 'delete': True},
+            'guardias': {'view': True, 'create': False, 'edit': False, 'delete': False},
             'sanciones': {'view': True, 'create': True, 'edit': True, 'delete': True},
             'cargos': {'view': True, 'create': True, 'edit': True, 'delete': True},
             'felicitaciones': {'view': True, 'create': True, 'edit': True, 'delete': True},
@@ -72,6 +77,7 @@ class RolBomberos:
         TESORERO: {
             'voluntarios': {'view': True, 'create': False, 'edit': False, 'delete': False},
             'asistencias': {'view': False, 'create': False, 'edit': False, 'delete': False},
+            'guardias': {'view': False, 'create': False, 'edit': False, 'delete': False},
             'sanciones': {'view': False, 'create': False, 'edit': False, 'delete': False},
             'cargos': {'view': False, 'create': False, 'edit': False, 'delete': False},
             'felicitaciones': {'view': False, 'create': False, 'edit': False, 'delete': False},
@@ -86,6 +92,7 @@ class RolBomberos:
         DIRECTOR: {
             'voluntarios': {'view': True, 'create': True, 'edit': True, 'delete': True},
             'asistencias': {'view': True, 'create': True, 'edit': True, 'delete': True},
+            'guardias': {'view': True, 'create': False, 'edit': False, 'delete': False},
             'sanciones': {'view': True, 'create': True, 'edit': True, 'delete': True},
             'cargos': {'view': True, 'create': True, 'edit': True, 'delete': True},
             'felicitaciones': {'view': True, 'create': True, 'edit': True, 'delete': True},
@@ -100,6 +107,7 @@ class RolBomberos:
         SUPER_ADMIN: {
             'voluntarios': {'view': True, 'create': True, 'edit': True, 'delete': True},
             'asistencias': {'view': True, 'create': True, 'edit': True, 'delete': True},
+            'guardias': {'view': True, 'create': True, 'edit': True, 'delete': True},
             'sanciones': {'view': True, 'create': True, 'edit': True, 'delete': True},
             'cargos': {'view': True, 'create': True, 'edit': True, 'delete': True},
             'felicitaciones': {'view': True, 'create': True, 'edit': True, 'delete': True},
@@ -110,6 +118,21 @@ class RolBomberos:
             'finanzas': {'view': True},
             'pdfs': {'view': True, 'create': True},
             'admin': {'view': True},
+        },
+        TENIENTE_CUARTO: {
+            'voluntarios': {'view': False, 'create': False, 'edit': False, 'delete': False},
+            'asistencias': {'view': False, 'create': False, 'edit': False, 'delete': False},
+            'guardias': {'view': True, 'create': True, 'edit': True, 'delete': True},
+            'sanciones': {'view': False, 'create': False, 'edit': False, 'delete': False},
+            'cargos': {'view': False, 'create': False, 'edit': False, 'delete': False},
+            'felicitaciones': {'view': False, 'create': False, 'edit': False, 'delete': False},
+            'uniformes': {'view': False, 'create': False, 'edit': False, 'delete': False},
+            'inventario': {'view': False, 'create': False, 'edit': False, 'delete': False},
+            'cuotas': {'view': False, 'create': False, 'edit': False, 'delete': False},
+            'beneficios': {'view': False, 'create': False, 'edit': False, 'delete': False},
+            'finanzas': {'view': False},
+            'pdfs': {'view': False, 'create': False},
+            'admin': {'view': False},
         },
     }
 
@@ -137,6 +160,7 @@ def obtener_rol_usuario(user):
         RolBomberos.TESORERO,
         RolBomberos.CAPITAN,
         RolBomberos.AYUDANTE,
+        RolBomberos.TENIENTE_CUARTO,
     ]
     
     for rol in jerarquia:

@@ -260,6 +260,7 @@
             }));
             (d.beneficios || []).forEach((b) => window.agregarBeneficioCarrito(b.asignacion_id));
             (d.rifas || []).filter((r) => r.puede_pagar).forEach((r) => window.agregarRifaCarrito(r.asignacion_id));
+            irATab('finanzas');
             document.getElementById('solicitudFormPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
 
@@ -392,6 +393,95 @@
         }).join('');
     }
 
+    const TABS = ['inicio', 'guardias', 'finanzas', 'asistencias'];
+    let asistenciasCache = null;  // año en curso, para la vista Inicio
+
+    function aplicarTab() {
+        const hash = window.location.hash.slice(1);
+        const activa = TABS.includes(hash) ? hash : 'inicio';
+        TABS.forEach((t) => { document.getElementById(`vista-${t}`).hidden = t !== activa; });
+        document.querySelectorAll('.pv-tabs a').forEach((a) => {
+            if (a.dataset.tab === activa) a.setAttribute('aria-current', 'page');
+            else a.removeAttribute('aria-current');
+        });
+    }
+
+    function irATab(tab) {
+        window.location.hash = tab;
+        aplicarTab();
+    }
+
+    const fechaCorta = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    function renderPerfil(usuario) {
+        const vol = usuario.voluntario;
+        document.getElementById('portalNombre').textContent = vol.nombre;
+        document.getElementById('portalCargo').textContent = vol.cargos.length ? vol.cargos.join(' · ') : vol.tipo;
+        document.getElementById('portalIdent').textContent = [
+            vol.clave ? `Clave ${vol.clave}` : '',
+            vol.anios_servicio ? `${vol.anios_servicio} año${vol.anios_servicio === 1 ? '' : 's'} de servicio` : '',
+        ].filter(Boolean).join(' · ');
+
+        const avatar = document.getElementById('portalAvatar');
+        avatar.textContent = vol.nombre.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+        if (vol.foto) {
+            const img = new Image();
+            img.alt = '';
+            img.onload = () => avatar.replaceChildren(img);
+            img.src = vol.foto;
+        }
+
+        document.getElementById('pvFicha').innerHTML = [
+            ['RUN', vol.rut], ['Usuario', usuario.username], ['Compañía', vol.compania],
+            ['Ingreso', vol.fecha_ingreso ? fechaCorta(vol.fecha_ingreso) : ''], ['Teléfono', vol.telefono], ['Correo', vol.email],
+        ].filter(([, v]) => v).map(([n, v]) => `<div><dt>${n}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
+    }
+
+    function renderInicio() {
+        if (!dashboardCache) return;
+        const total = deudasTotales().total;
+        document.getElementById('pvMiniFinanzas').innerHTML = `
+            <h2>Mis finanzas</h2>
+            <div class="pv-asis-total"><b>${money(total)}</b><span>${total ? 'pendiente de pago' : 'Estás al día'}</span></div>
+            <a class="pv-btn ${total ? 'is-pri' : 'is-sec'} is-full" href="#finanzas">${total ? 'Ver y pagar' : 'Ver mis pagos'}</a>`;
+
+        const a = asistenciasCache;
+        document.getElementById('pvMiniAsistencia').innerHTML = `
+            <h2>Mi asistencia</h2>
+            ${a && a.total_eventos
+                ? `<div class="pv-asis-total"><b>${a.porcentaje}%</b><span>${a.asistidas} de ${a.total_eventos} actividades en ${a.anio}</span></div>`
+                : `<div class="pv-asis-total"><span>${a ? `Sin actividades registradas en ${a.anio}` : 'No disponible por ahora'}</span></div>`}
+            <a class="pv-btn is-sec is-full" href="#asistencias">Ver detalle</a>`;
+
+        const actividad = [
+            ...((a && a.ultimas) || []).map((u) => ({
+                fecha: u.fecha, titulo: `Asististe a: ${u.tipo}`, detalle: u.descripcion,
+            })),
+            ...((guardiasCache && guardiasCache.guardias) || []).filter((g) => g.mi_rol).map((g) => ({
+                fecha: g.fecha, titulo: `Estuviste de guardia: ${g.tipo}`, detalle: g.mi_rol,
+            })),
+            ...(dashboardCache.grupos_solicitud || []).filter((g) => g.fecha_pago).map((g) => {
+                const [label, clase] = ESTADO_PV[g.estado] || [g.estado_label, ''];
+                return {
+                    fecha: g.fecha_pago, titulo: `Enviaste un pago de ${money(g.monto_total)}`,
+                    detalle: capital(resumirItems(g.items).join(' · ')), pill: `<span class="pv-pill ${clase}">${escapeHtml(label)}</span>`,
+                };
+            }),
+        ].sort((x, y) => y.fecha.localeCompare(x.fecha)).slice(0, 15);
+
+        renderList('pvActividad', actividad,
+            '<div class="pv-vacio">Aquí irán apareciendo tus guardias, asistencias y pagos.</div>',
+            (i) => `
+                <article class="pv-post">
+                    <div>
+                        <b>${escapeHtml(i.titulo)}</b>
+                        ${i.detalle ? `<p>${escapeHtml(i.detalle)}</p>` : ''}
+                        <time datetime="${i.fecha}">${fechaCorta(i.fecha)}</time>
+                    </div>
+                    ${i.pill || ''}
+                </article>`);
+    }
+
     async function loadDashboard() {
         const auth = await request('/api/portal/auth/check/');
         if (!auth.authenticated) {
@@ -401,9 +491,7 @@
 
         const data = await request('/api/portal/dashboard/');
         dashboardCache = data.dashboard;
-        const vol = data.dashboard.usuario.voluntario;
-        document.getElementById('portalNombre').textContent = vol.nombre;
-        document.getElementById('portalIdent').textContent = [vol.clave ? `Clave ${vol.clave}` : '', vol.rut ? `RUN ${vol.rut}` : '', `Usuario ${data.dashboard.usuario.username}`].filter(Boolean).join(' · ');
+        renderPerfil(data.dashboard.usuario);
         document.getElementById('portalAvisoClave').hidden = !data.dashboard.usuario.must_change_password;
 
         renderHistorial(data.dashboard.grupos_solicitud || []);
@@ -414,6 +502,279 @@
         ).join('');
 
         renderCarrito();
+        renderInicio();
+    }
+
+    async function loadAsistencias(anio) {
+        const cont = document.getElementById('pvAsistencias');
+        const sel = document.getElementById('pvAsisAnio');
+        if (!cont) return;
+        try {
+            const d = await request('/api/portal/asistencias/' + (anio ? `?anio=${anio}` : ''));
+            if (!anio) asistenciasCache = d;
+            sel.innerHTML = d.anios.map((a) => `<option value="${a}"${a === d.anio ? ' selected' : ''}>${a}</option>`).join('');
+            if (!d.total_eventos) {
+                cont.innerHTML = `<div class="pv-vacio">No hay actividades registradas en ${d.anio}.</div>`;
+                return;
+            }
+            const filas = d.por_tipo.map((t) => `
+                <li><span>${escapeHtml(t.tipo)}</span><b>${t.asistidas} de ${t.total}</b><em>${t.porcentaje}%</em>
+                    <i class="pv-barra"><i style="width:${t.porcentaje}%"></i></i></li>`).join('');
+            const ultimas = d.ultimas.length
+                ? `<h3>Últimas asistencias</h3><ul class="pv-asis-ult">${d.ultimas.map((u) => {
+                    const [y, m, dd] = u.fecha.split('-');
+                    return `<li><span>${dd}/${m}/${y}</span>${escapeHtml(u.tipo)}${u.descripcion ? ' · ' + escapeHtml(u.descripcion) : ''}</li>`;
+                }).join('')}</ul>`
+                : '';
+            cont.innerHTML = `
+                <div class="pv-asis-total"><b>${d.porcentaje}%</b><span>${d.asistidas} de ${d.total_eventos} actividades en ${d.anio}</span></div>
+                <ul class="pv-asis-tipos">${filas}</ul>
+                ${ultimas}`;
+        } catch (err) {
+            cont.innerHTML = `<div class="pv-vacio">${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    // ==================== GUARDIAS ====================
+    let guardiasCache = null;
+    let voluntariosGuardia = [];
+    const seleccionGuardia = { a_cargo: [], conductores: [], voluntarios: [] };
+
+    const sinTildes = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const etiquetaPersona = (p) => (p.clave ? `${p.clave} · ${p.nombre}` : p.nombre);
+
+    function renderSelector(campo) {
+        const caja = document.querySelector(`[data-selector="${campo}"]`);
+        const elegidos = seleccionGuardia[campo];
+        caja.querySelector('.pv-chips').innerHTML = elegidos.map((id) => {
+            const p = voluntariosGuardia.find((v) => v.id === id);
+            return p ? `<span class="pv-chip">${escapeHtml(etiquetaPersona(p))}<button type="button" data-quitar="${id}" aria-label="Quitar a ${escapeHtml(p.nombre)}">×</button></span>` : '';
+        }).join('');
+
+        const texto = sinTildes(caja.querySelector('input').value.trim());
+        const opciones = texto
+            ? voluntariosGuardia.filter((v) => !elegidos.includes(v.id) && sinTildes(etiquetaPersona(v)).includes(texto)).slice(0, 6)
+            : [];
+        caja.querySelector('.pv-opciones').innerHTML = opciones.length
+            ? opciones.map((v) => `<button type="button" data-elegir="${v.id}">${escapeHtml(etiquetaPersona(v))}</button>`).join('')
+            : (texto ? '<p>Nadie coincide con esa búsqueda.</p>' : '');
+    }
+
+    function elegirPersona(campo, id) {
+        // "A cargo" es una sola persona; quien tiene otro rol no se repite como voluntario
+        seleccionGuardia[campo] = campo === 'a_cargo' ? [id] : [...seleccionGuardia[campo], id];
+        if (campo === 'voluntarios') {
+            seleccionGuardia.a_cargo = seleccionGuardia.a_cargo.filter((v) => v !== id);
+            seleccionGuardia.conductores = seleccionGuardia.conductores.filter((v) => v !== id);
+        } else {
+            seleccionGuardia.voluntarios = seleccionGuardia.voluntarios.filter((v) => v !== id);
+        }
+        document.querySelector(`[data-selector="${campo}"] input`).value = '';
+        Object.keys(seleccionGuardia).forEach(renderSelector);
+    }
+
+    function reiniciarGuardia() {
+        const form = document.getElementById('guardiaForm');
+        form.reset();
+        const ahora = new Date();
+        const dos = (n) => String(n).padStart(2, '0');
+        form.fecha.value = `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
+        form.hora.value = `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
+        // Quien registra normalmente está de guardia
+        const yo = dashboardCache && dashboardCache.usuario.voluntario.id;
+        seleccionGuardia.a_cargo = [];
+        seleccionGuardia.conductores = [];
+        seleccionGuardia.voluntarios = voluntariosGuardia.some((v) => v.id === yo) ? [yo] : [];
+        Object.keys(seleccionGuardia).forEach(renderSelector);
+    }
+
+    function renderGuardias() {
+        const d = guardiasCache;
+        document.getElementById('pvGuardiasTotal').innerHTML = `<b>${d.total_anio}</b><span>guardia${d.total_anio === 1 ? '' : 's'} en ${d.anio}</span>`;
+        const nombres = (lista) => lista.map((p) => escapeHtml(etiquetaPersona(p))).join('<br>');
+        renderList('pvGuardias', d.guardias,
+            '<div class="pv-vacio">Aún no apareces en ninguna guardia registrada.</div>',
+            (g) => `
+                <details class="pv-guardia">
+                    <summary>
+                        <span><b>${escapeHtml(g.tipo)}</b><small>${fechaCorta(g.fecha)}, ${g.hora}</small></span>
+                        <span class="pv-pill is-expirada">${g.mi_rol || 'La registraste'}</span>
+                    </summary>
+                    <dl>
+                        <dt>A cargo</dt><dd>${nombres([g.a_cargo])}</dd>
+                        ${g.conductores.length ? `<dt>Conductores</dt><dd>${nombres(g.conductores)}</dd>` : ''}
+                        ${g.voluntarios.length ? `<dt>Voluntarios</dt><dd>${nombres(g.voluntarios)}</dd>` : ''}
+                        ${g.observaciones ? `<dt>Observaciones</dt><dd class="pv-obs">${escapeHtml(g.observaciones)}</dd>` : ''}
+                        ${g.registrada_por ? `<dt>Registró</dt><dd>${escapeHtml(g.registrada_por)}</dd>` : ''}
+                    </dl>
+                    <div class="pv-guardia-acc">
+                        <button type="button" class="pv-btn is-sec" data-compartir="${g.id}">Compartir imagen</button>
+                        ${g.puede_borrar ? `<button type="button" class="pv-btn is-ghost" data-borrar="${g.id}">Borrar</button>` : ''}
+                    </div>
+                </details>`);
+    }
+
+    async function loadGuardias() {
+        try {
+            guardiasCache = await request('/api/portal/guardias/');
+            renderGuardias();
+        } catch (err) {
+            document.getElementById('pvGuardias').innerHTML = `<div class="pv-vacio">${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    function cortarTexto(ctx, texto, ancho) {
+        return texto.split('\n').flatMap((parrafo) => {
+            const lineas = [''];
+            parrafo.split(/\s+/).forEach((palabra) => {
+                const prueba = `${lineas[lineas.length - 1]} ${palabra}`.trim();
+                if (ctx.measureText(prueba).width <= ancho || !lineas[lineas.length - 1]) lineas[lineas.length - 1] = prueba;
+                else lineas.push(palabra);
+            });
+            return lineas;
+        });
+    }
+
+    async function imagenGuardia(g) {
+        const logo = new Image();
+        logo.src = document.getElementById('guardiaForm').dataset.logo;
+        await logo.decode().catch(() => {});
+
+        const ANCHO = 1000, MARGEN = 48, COL = 250, LINEA = 36;
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        const fuente = '26px Arial, sans-serif';
+        ctx.font = fuente;
+        const lista = (personas) => personas.map(etiquetaPersona).join('\n') || 'Sin registrar';
+        const filas = [
+            ['A cargo', etiquetaPersona(g.a_cargo)], ['Conductor/es', lista(g.conductores)],
+            ['Voluntarios', lista(g.voluntarios)], ['Observaciones', g.observaciones || 'Sin observaciones'],
+        ].map(([titulo, texto]) => [titulo, cortarTexto(ctx, texto, ANCHO - MARGEN * 2 - COL)]);
+
+        const CABECERA = 220;
+        canvas.width = ANCHO;
+        canvas.height = CABECERA + filas.reduce((s, [, l]) => s + l.length * LINEA + 36, 0) + 24;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#a3121f';
+        ctx.fillRect(0, 0, ANCHO, CABECERA - 20);
+        if (logo.naturalWidth) ctx.drawImage(logo, MARGEN, 22, 156 * logo.naturalWidth / logo.naturalHeight, 156);
+        ctx.fillStyle = '#fff';
+        ctx.textBaseline = 'top';
+        ctx.font = 'bold 44px Arial, sans-serif';
+        ctx.fillText(g.tipo, 220, 34);
+        ctx.font = '26px Arial, sans-serif';
+        ctx.fillText('Sexta Compañía · Bomberos de Puerto Montt', 220, 92);
+        ctx.fillText(`${fechaCorta(g.fecha)}, ${g.hora}`, 220, 130);
+
+        let y = CABECERA;
+        filas.forEach(([titulo, lineas]) => {
+            ctx.fillStyle = '#555';
+            ctx.font = 'bold 26px Arial, sans-serif';
+            ctx.fillText(titulo, MARGEN, y + 10);
+            ctx.fillStyle = '#111';
+            ctx.font = fuente;
+            lineas.forEach((l, i) => ctx.fillText(l, MARGEN + COL, y + 10 + i * LINEA));
+            y += lineas.length * LINEA + 36;
+            ctx.fillStyle = '#ddd';
+            ctx.fillRect(MARGEN, y - 12, ANCHO - MARGEN * 2, 2);
+        });
+        return new Promise((ok) => canvas.toBlob(ok, 'image/png'));
+    }
+
+    async function compartirGuardia(g) {
+        const blob = await imagenGuardia(g);
+        const archivo = new File([blob], `guardia_${g.fecha}_${g.id}.png`, { type: 'image/png' });
+        if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+            try {
+                await navigator.share({ files: [archivo], title: g.tipo });
+                return;
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+            }
+        }
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(blob);
+        enlace.download = archivo.name;
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(enlace.href), 5000);
+    }
+
+    async function initGuardias() {
+        const form = document.getElementById('guardiaForm');
+        const error = document.getElementById('guardiaError');
+        const ok = document.getElementById('guardiaOk');
+
+        document.querySelectorAll('[data-selector]').forEach((caja) => {
+            const campo = caja.dataset.selector;
+            const input = caja.querySelector('input');
+            input.addEventListener('input', () => renderSelector(campo));
+            input.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                const primera = caja.querySelector('[data-elegir]');
+                if (primera) primera.click();
+            });
+            caja.addEventListener('click', (e) => {
+                const elegir = e.target.closest('[data-elegir]');
+                const quitar = e.target.closest('[data-quitar]');
+                if (elegir) { elegirPersona(campo, Number(elegir.dataset.elegir)); input.focus(); }
+                if (quitar) {
+                    seleccionGuardia[campo] = seleccionGuardia[campo].filter((id) => id !== Number(quitar.dataset.quitar));
+                    renderSelector(campo);
+                }
+            });
+        });
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            error.textContent = '';
+            ok.textContent = '';
+            if (!seleccionGuardia.a_cargo.length) { error.textContent = 'Selecciona quién está a cargo.'; return; }
+            const boton = form.querySelector('[type="submit"]');
+            boton.disabled = true;
+            try {
+                await request('/api/portal/guardias/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        tipo: form.tipo.value, fecha: form.fecha.value, hora: form.hora.value,
+                        a_cargo: seleccionGuardia.a_cargo[0], conductores: seleccionGuardia.conductores,
+                        voluntarios: seleccionGuardia.voluntarios, observaciones: form.observaciones.value,
+                    }),
+                });
+                reiniciarGuardia();
+                ok.textContent = 'Guardia registrada. Ábrela en "Mis guardias" para compartir la imagen.';
+                await loadGuardias();
+                renderInicio();
+            } catch (err) {
+                error.textContent = err.message;
+            } finally {
+                boton.disabled = false;
+            }
+        });
+
+        document.getElementById('pvGuardias').addEventListener('click', async (e) => {
+            const compartir = e.target.closest('[data-compartir]');
+            const borrar = e.target.closest('[data-borrar]');
+            if (compartir) compartirGuardia(guardiasCache.guardias.find((g) => g.id === Number(compartir.dataset.compartir)));
+            if (borrar && confirm('¿Borrar esta guardia? Desaparecerá del perfil de todos los que participaron.')) {
+                try {
+                    await request(`/api/portal/guardias/${borrar.dataset.borrar}/`, { method: 'DELETE' });
+                    await loadGuardias();
+                    renderInicio();
+                } catch (err) {
+                    alert(err.message);
+                }
+            }
+        });
+
+        try {
+            voluntariosGuardia = (await request('/api/portal/guardias/voluntarios/')).voluntarios;
+        } catch (err) {
+            error.textContent = 'No se pudo cargar la lista de voluntarios. Recarga la página.';
+        }
+        reiniciarGuardia();
     }
 
     async function initPanel() {
@@ -421,7 +782,12 @@
         if (!panel) return;
 
         bindDashboardActions();
-        await loadDashboard();
+        window.addEventListener('hashchange', aplicarTab);
+        aplicarTab();
+        await Promise.all([loadAsistencias(), loadDashboard(), loadGuardias()]);
+        renderInicio();
+        initGuardias();
+        document.getElementById('pvAsisAnio').addEventListener('change', (e) => loadAsistencias(e.target.value));
 
         document.getElementById('solicitudForm').addEventListener('submit', async (event) => {
             event.preventDefault();

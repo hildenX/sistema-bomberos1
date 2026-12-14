@@ -77,6 +77,14 @@ def _require_tesoreria(request):
     return rol, None
 
 
+def _cargos_vigentes(voluntario):
+    hoy = timezone.localdate()
+    cargos = voluntario.cargos.filter(
+        Q(fecha_fin__gte=hoy) | Q(fecha_fin__isnull=True, anio=hoy.year)
+    ).exclude(fecha_inicio__gt=hoy)
+    return list(dict.fromkeys(c.nombre_cargo for c in cargos))
+
+
 def _portal_user_payload(profile):
     return {
         'username': profile.user.username,
@@ -89,6 +97,12 @@ def _portal_user_payload(profile):
             'clave': profile.voluntario.clave_bombero,
             'compania': profile.voluntario.compania,
             'email': profile.voluntario.email,
+            'telefono': profile.voluntario.telefono,
+            'foto': profile.voluntario.foto.url if profile.voluntario.foto else None,
+            'tipo': profile.voluntario.get_tipo_voluntario_display(),
+            'cargos': _cargos_vigentes(profile.voluntario),
+            'fecha_ingreso': profile.voluntario.fecha_ingreso.isoformat() if profile.voluntario.fecha_ingreso else None,
+            'anios_servicio': profile.voluntario.antiguedad_detallada()['años'] if profile.voluntario.fecha_base_antiguedad else None,
         }
     }
 
@@ -775,4 +789,64 @@ def portal_telegram_generar_codigo_view(request):
         'usuario': profile.user.username,
         'validez_min': CODIGO_VALIDEZ_MIN,
         'bot': 'Tesoreria_Sexta_bot',
+    })
+
+
+@require_http_methods(["GET"])
+def portal_asistencias_view(request):
+    """
+    Asistencias del voluntario logueado, por año calendario (ene-dic).
+    Porcentaje = eventos asistidos / eventos que cuentan para el ranking
+    (desde su fecha de ingreso si entró ese año).
+    """
+    from .models import DetalleAsistencia, EventoAsistencia
+
+    profile, error = _require_portal_user(request)
+    if error:
+        return error
+
+    voluntario = profile.voluntario
+    hoy = timezone.localdate()
+    try:
+        anio = int(request.GET.get('anio') or hoy.year)
+    except ValueError:
+        return _json_error('Año inválido')
+
+    desde = date(anio, 1, 1)
+    if voluntario.fecha_ingreso and voluntario.fecha_ingreso > desde:
+        desde = voluntario.fecha_ingreso
+    hasta = min(date(anio, 12, 31), hoy)
+
+    eventos = EventoAsistencia.objects.filter(suma_ranking=True, fecha__gte=desde, fecha__lte=hasta)
+    asistidos_ids = set(DetalleAsistencia.objects
+                        .filter(voluntario=voluntario, evento__in=eventos)
+                        .values_list('evento_id', flat=True))
+
+    nombres = dict(EventoAsistencia.TIPO_CHOICES)
+    por_tipo = {}
+    for ev_id, tipo in eventos.values_list('id', 'tipo'):
+        t = por_tipo.setdefault(tipo, {'tipo': nombres.get(tipo, tipo), 'total': 0, 'asistidas': 0})
+        t['total'] += 1
+        if ev_id in asistidos_ids:
+            t['asistidas'] += 1
+    for t in por_tipo.values():
+        t['porcentaje'] = round(t['asistidas'] * 100 / t['total'], 1) if t['total'] else 0
+
+    total = sum(t['total'] for t in por_tipo.values())
+    asistidas = len(asistidos_ids)
+    ultimas = [
+        {'fecha': e.fecha.isoformat(), 'tipo': e.get_tipo_display(), 'descripcion': e.descripcion}
+        for e in eventos.filter(id__in=asistidos_ids).order_by('-fecha')[:10]
+    ]
+    anios = sorted({f.year for f in EventoAsistencia.objects.dates('fecha', 'year')} | {hoy.year}, reverse=True)
+
+    return JsonResponse({
+        'success': True,
+        'anio': anio,
+        'anios': anios,
+        'total_eventos': total,
+        'asistidas': asistidas,
+        'porcentaje': round(asistidas * 100 / total, 1) if total else 0,
+        'por_tipo': sorted(por_tipo.values(), key=lambda t: -t['total']),
+        'ultimas': ultimas,
     })

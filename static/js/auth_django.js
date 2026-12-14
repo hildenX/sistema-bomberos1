@@ -127,7 +127,12 @@ async function checkAuth() {
             localStorage.setItem('currentUser', JSON.stringify(currentUser));
             
             console.log('[AUTH] Usuario autenticado:', currentUser.username, '| Rol:', currentUser.role);
-            
+
+            if (paginaInicio(currentUser.role) !== '/sistema.html') {
+                window.location.replace(paginaInicio(currentUser.role));
+                return new Promise(() => {});  // no seguir cargando esta página
+            }
+
             return true;
         }
         
@@ -158,6 +163,11 @@ async function requireAuth() {
         return false;
     }
     return true;
+}
+
+// El Teniente Cuarto solo usa el rol de guardias
+function paginaInicio(role) {
+    return role === 'Teniente Cuarto' ? '/rol-guardias.html' : '/sistema.html';
 }
 
 // ==================== LOGIN ====================
@@ -207,7 +217,7 @@ async function handleLogin(event) {
             
             // Redirigir automáticamente después de 1 segundo
             setTimeout(() => {
-                window.location.href = '/sistema.html';
+                window.location.href = paginaInicio(currentUser.role);
             }, 1000);
         } else {
             throw new Error(data.error || 'Error de autenticación');

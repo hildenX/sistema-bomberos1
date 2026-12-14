@@ -8,21 +8,32 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=5">
 </head>
 <body>
     <div id="portalPanel" class="pv">
-        <header class="pv-head">
-            <div>
-                <p class="pv-marca">Portal del Voluntario · Sexta Compañía</p>
-                <h1 id="portalNombre">Cargando…</h1>
-                <p class="pv-ident" id="portalIdent"></p>
+        <header class="pv-perfil">
+            <div class="pv-portada"><p class="pv-marca">Portal del Voluntario · Sexta Compañía</p></div>
+            <div class="pv-perfil-fila">
+                <div class="pv-avatar" id="portalAvatar" aria-hidden="true"></div>
+                <div class="pv-perfil-datos">
+                    <h1 id="portalNombre">Cargando…</h1>
+                    <p class="pv-cargo" id="portalCargo"></p>
+                    <p class="pv-ident" id="portalIdent"></p>
+                </div>
+                <div class="pv-head-acc">
+                    <a class="pv-btn is-ghost" href="/portal/cambiar-clave/">Cambiar contraseña</a>
+                    {% if telegram_activo %}<button class="pv-btn is-ghost" type="button" onclick="vincularTelegram()">Vincular Telegram</button>{% endif %}
+                    <button class="pv-btn is-ghost" type="button" onclick="cerrarSesionPortal()">Cerrar sesión</button>
+                </div>
             </div>
-            <div class="pv-head-acc">
-                <a class="pv-btn is-ghost" href="/portal/cambiar-clave/">Cambiar contraseña</a>
-                <button class="pv-btn is-ghost" type="button" onclick="vincularTelegram()">Vincular Telegram</button>
-                <button class="pv-btn is-ghost" type="button" onclick="cerrarSesionPortal()">Cerrar sesión</button>
-            </div>
+            <nav class="pv-tabs" aria-label="Secciones del perfil">
+                <a href="#inicio" data-tab="inicio">Inicio</a>
+                <a href="#guardias" data-tab="guardias">Guardias</a>
+                <a href="/portal/hoja-datos/">Hoja de Datos</a>
+                <a href="#finanzas" data-tab="finanzas">Finanzas</a>
+                <a href="#asistencias" data-tab="asistencias">Asistencias</a>
+            </nav>
         </header>
 
         <div id="portalAvisoClave" class="pv-aviso" hidden>
@@ -30,6 +41,84 @@
             <a class="pv-btn is-pri" href="/portal/cambiar-clave/">Cambiar ahora</a>
         </div>
 
+        <div class="pv-vista" id="vista-inicio">
+            <div class="pv-grid">
+                <section class="pv-panel">
+                    <h2>Mi actividad</h2>
+                    <div id="pvActividad"><div class="pv-vacio">Cargando…</div></div>
+                </section>
+                <aside class="pv-col pv-lado">
+                    <section class="pv-panel" id="pvMiniFinanzas"></section>
+                    <section class="pv-panel" id="pvMiniAsistencia"></section>
+                    <section class="pv-panel">
+                        <h2>Mi ficha</h2>
+                        <dl class="pv-ficha" id="pvFicha"></dl>
+                    </section>
+                </aside>
+            </div>
+        </div>
+
+        <div class="pv-vista" id="vista-guardias" hidden>
+            <div class="pv-grid">
+                <section class="pv-panel">
+                    <h2>Registrar guardia</h2>
+                    <form id="guardiaForm" class="pv-form" data-logo="{% static 'img/logobomba.png' %}">
+                        <div>
+                            <label for="guardia_tipo">Tipo de guardia</label>
+                            <select id="guardia_tipo" name="tipo" required>
+                                <option value="">Selecciona un tipo</option>
+                                <option value="nocturna">Guardia Nocturna</option>
+                                <option value="diurna">Guardia Diurna</option>
+                                <option value="preventiva">Guardia Preventiva</option>
+                                <option value="chequeo">Chequeo General</option>
+                            </select>
+                        </div>
+                        <div class="pv-campos">
+                            <div>
+                                <label for="guardia_fecha">Fecha</label>
+                                <input id="guardia_fecha" name="fecha" type="date" required>
+                            </div>
+                            <div>
+                                <label for="guardia_hora">Hora</label>
+                                <input id="guardia_hora" name="hora" type="time" required>
+                            </div>
+                        </div>
+                        <div class="pv-selector" data-selector="a_cargo">
+                            <label for="guardia_a_cargo">Oficial o voluntario a cargo</label>
+                            <div class="pv-chips"></div>
+                            <input id="guardia_a_cargo" type="search" autocomplete="off" placeholder="Busca por nombre o clave">
+                            <div class="pv-opciones"></div>
+                        </div>
+                        <div class="pv-selector" data-selector="conductores">
+                            <label for="guardia_conductores">Conductores <span class="pv-opc">(opcional)</span></label>
+                            <div class="pv-chips"></div>
+                            <input id="guardia_conductores" type="search" autocomplete="off" placeholder="Busca por nombre o clave">
+                            <div class="pv-opciones"></div>
+                        </div>
+                        <div class="pv-selector" data-selector="voluntarios">
+                            <label for="guardia_voluntarios">Voluntarios</label>
+                            <div class="pv-chips"></div>
+                            <input id="guardia_voluntarios" type="search" autocomplete="off" placeholder="Busca por nombre o clave">
+                            <div class="pv-opciones"></div>
+                        </div>
+                        <div>
+                            <label for="guardia_observaciones">Observaciones <span class="pv-opc">(opcional)</span></label>
+                            <textarea id="guardia_observaciones" name="observaciones"></textarea>
+                        </div>
+                        <button class="pv-btn is-pri is-full" type="submit">Registrar guardia</button>
+                        <div id="guardiaError" class="pv-msg is-error" role="alert"></div>
+                        <div id="guardiaOk" class="pv-msg is-ok" role="status"></div>
+                    </form>
+                </section>
+                <section class="pv-panel">
+                    <h2>Mis guardias</h2>
+                    <div class="pv-asis-total" id="pvGuardiasTotal"></div>
+                    <div id="pvGuardias"><div class="pv-vacio">Cargando…</div></div>
+                </section>
+            </div>
+        </div>
+
+        <div class="pv-vista" id="vista-finanzas" hidden>
         <section class="pv-resumen" id="pvResumen" aria-live="polite"></section>
 
         <div class="pv-grid">
@@ -85,11 +174,22 @@
                 </section>
             </aside>
         </div>
+        </div>
+
+        <div class="pv-vista" id="vista-asistencias" hidden>
+            <section class="pv-panel">
+                <div class="pv-asis-head">
+                    <h2>Mis asistencias</h2>
+                    <select id="pvAsisAnio" aria-label="Año"></select>
+                </div>
+                <div id="pvAsistencias"><div class="pv-vacio">Cargando…</div></div>
+            </section>
+        </div>
     </div>
     <script>
     async function vincularTelegram() {
         try {
-            const r = await fetch('/portal/telegram/generar-codigo/', { method: 'POST', credentials: 'include' });
+            const r = await fetch('/api/portal/telegram/generar-codigo/', { method: 'POST', credentials: 'include' });
             const d = await r.json();
             if (!d.success) { alert(d.error || 'No se pudo generar el código.'); return; }
             if (d.vinculado) { alert('Tu Telegram ya está vinculado.'); return; }
@@ -106,6 +206,6 @@
         }
     }
     </script>
-    <script src="{% static 'js/portal-voluntario.js' %}?v=7"></script>
+    <script src="{% static 'js/portal-voluntario.js' %}?v=10"></script>
 </body>
 </html>

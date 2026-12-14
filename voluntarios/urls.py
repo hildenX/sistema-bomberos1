@@ -23,6 +23,9 @@ from . import estado_cuotas_simple_views
 from . import beneficios_simple_views
 from . import deudores_views
 from . import portal_views
+from . import guardias_views
+from . import hoja_datos_views
+from . import rol_guardias_views
 
 router = DefaultRouter()
 # Voluntarios y relacionados
@@ -86,6 +89,13 @@ urlpatterns = [
     path('portal/auth/check/', portal_views.portal_check_auth_view, name='portal_check_auth'),
     path('portal/auth/change-password/', portal_views.portal_change_password_view, name='portal_change_password'),
     path('portal/dashboard/', portal_views.portal_dashboard_view, name='portal_dashboard'),
+    path('portal/guardias/', guardias_views.portal_guardias_view, name='portal_guardias'),
+    path('portal/guardias/voluntarios/', guardias_views.portal_guardias_voluntarios_view, name='portal_guardias_voluntarios'),
+    path('portal/guardias/<int:guardia_id>/', guardias_views.portal_guardia_detalle_view, name='portal_guardia_detalle'),
+    path('portal/hojas-datos/', hoja_datos_views.portal_hojas_view, name='portal_hojas_datos'),
+    path('portal/hojas-datos/<int:hoja_id>/', hoja_datos_views.portal_hoja_detalle_view, name='portal_hoja_datos_detalle'),
+    path('portal/hojas-datos/<int:hoja_id>/pdf/', hoja_datos_views.portal_hoja_pdf_view, name='portal_hoja_datos_pdf'),
+    path('portal/asistencias/', portal_views.portal_asistencias_view, name='portal_asistencias'),
     path('portal/telegram/generar-codigo/', portal_views.portal_telegram_generar_codigo_view, name='portal_telegram_generar_codigo'),
     path('portal/solicitudes/', portal_views.portal_solicitudes_view, name='portal_solicitudes'),
     path('portal/solicitudes/grupo/', portal_views.portal_solicitudes_grupo_view, name='portal_solicitudes_grupo'),
@@ -96,6 +106,11 @@ urlpatterns = [
     path('portal/tesoreria/solicitudes/grupo/<int:grupo_id>/accion/', portal_views.tesoreria_grupo_accion_view, name='portal_tesoreria_grupo_accion'),
     path('portal/tesoreria/credenciales/', portal_views.tesoreria_credenciales_portal_view, name='portal_tesoreria_credenciales'),
     
+    # Rol mensual de guardias
+    path('rol-guardias/', rol_guardias_views.rol_guardias_view, name='rol_guardias'),
+    path('rol-guardias/casilla/', rol_guardias_views.rol_guardias_casilla_view, name='rol_guardias_casilla'),
+    path('rol-guardias/importar/', rol_guardias_views.rol_guardias_importar_view, name='rol_guardias_importar'),
+
     # Finanzas - Endpoints SIMPLES
     path('movimientos-financieros/', finanzas_views.movimientos_api, name='movimientos_financieros'),
     path('finanzas/saldo-compania/', finanzas_views.saldo_api, name='saldo_compania'),

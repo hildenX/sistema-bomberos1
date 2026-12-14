@@ -1110,3 +1110,219 @@ class ComprobanteAnualTodosLosTiposTest(PortalGrupoBaseTest):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(len(mail.outbox[0].attachments), 1)
         self.assertIn('Comprobante anual', mail.outbox[0].subject)
+
+
+class PortalGuardiasAPITest(TestCase):
+
+    def setUp(self):
+        self.ana, self.beto, self.caro = [
+            Voluntario.objects.create(
+                nombre=n, apellido_paterno='Guardia', rut=r, clave_bombero=c,
+                fecha_nacimiento=date(1990, 1, 1), fecha_ingreso=date(2015, 1, 1), estado_bombero='activo',
+            ) for n, r, c in [('Ana', '11111111-1', '101'), ('Beto', '22222222-2', '102'), ('Caro', '33333333-3', '103')]
+        ]
+        self.client.force_login(self.ana.portal_profile.user)
+
+    def _registrar(self, **cambios):
+        datos = {
+            'tipo': 'nocturna', 'fecha': '2026-01-10', 'hora': '22:00', 'a_cargo': self.beto.id,
+            'conductores': [self.beto.id], 'voluntarios': [self.ana.id, self.beto.id], 'observaciones': 'ok', **cambios,
+        }
+        return self.client.post('/api/portal/guardias/', json.dumps(datos), content_type='application/json')
+
+    def _guardias_de(self, voluntario):
+        self.client.force_login(voluntario.portal_profile.user)
+        return self.client.get('/api/portal/guardias/').json()['guardias']
+
+    def test_aparece_a_los_participantes_y_no_a_otros(self):
+        guardia = self._registrar()
+        self.assertEqual(guardia.status_code, 201)
+        self.assertEqual([v['id'] for v in guardia.json()['guardia']['voluntarios']], [self.ana.id])
+        self.assertEqual(guardia.json()['guardia']['hora'], '22:00')
+        self.assertEqual([g['mi_rol'] for g in self._guardias_de(self.ana)], ['Voluntario'])
+        self.assertEqual([g['mi_rol'] for g in self._guardias_de(self.beto)], ['A cargo'])
+        self.assertEqual(self._guardias_de(self.caro), [])
+
+    def test_rechaza_datos_invalidos(self):
+        self.assertEqual(self._registrar(tipo='otra').status_code, 400)
+        self.assertEqual(self._registrar(a_cargo=None).status_code, 400)
+        self.assertEqual(self._registrar(fecha='2099-01-01').status_code, 400)
+        self.assertEqual(self._registrar(voluntarios=[99999]).status_code, 400)
+        self.assertEqual(self._registrar(voluntarios='x').status_code, 400)
+        self.assertEqual(self._registrar().status_code, 201)
+        self.assertEqual(self._registrar().status_code, 409)
+
+    def test_solo_borra_quien_la_registro(self):
+        url = f"/api/portal/guardias/{self._registrar().json()['guardia']['id']}/"
+        self.client.force_login(self.beto.portal_profile.user)
+        self.assertEqual(self.client.delete(url).status_code, 404)
+        self.client.force_login(self.ana.portal_profile.user)
+        self.assertEqual(self.client.delete(url).status_code, 200)
+
+    def test_requiere_sesion(self):
+        self.client.logout()
+        self.assertEqual(self.client.get('/api/portal/guardias/').status_code, 401)
+        self.assertEqual(self.client.get('/api/portal/guardias/voluntarios/').status_code, 401)
+
+
+class PortalHojaDatosTest(TestCase):
+    URL = '/api/portal/hojas-datos/'
+
+    def setUp(self):
+        self.ana, self.beto = [
+            Voluntario.objects.create(
+                nombre=n, apellido_paterno='Hoja', rut=r, clave_bombero=c,
+                fecha_nacimiento=date(1990, 1, 1), fecha_ingreso=date(2015, 1, 1), estado_bombero='activo',
+            ).portal_profile.user for n, r, c in [('Ana', '11111111-1', '101'), ('Beto', '22222222-2', '102')]
+        ]
+        self.client.force_login(self.ana)
+
+    def _guardar(self, datos):
+        return self.client.post(self.URL, json.dumps({'datos': datos}), content_type='application/json')
+
+    def test_pagina_tiene_todos_los_campos(self):
+        from voluntarios.hoja_datos import CAMPOS
+        html = self.client.get('/portal/hoja-datos/').content.decode()
+        for name in CAMPOS:
+            self.assertEqual(html.count(f' name="{name}"'), 1, name)
+        self.client.logout()
+        self.assertEqual(self.client.get('/portal/hoja-datos/').status_code, 302)
+
+    def test_guardar_editar_y_pdf(self):
+        r = self._guardar({'codigo': '10-0-1', 'fecha': '2026-12-08', 'direccion': 'los ñandúes', 'uso_casa': True, 'inventado': 'x'})
+        self.assertEqual(r.status_code, 201)
+        url = f"{self.URL}{r.json()['hoja']['id']}/"
+        self.assertEqual(self.client.get(url).json()['datos'],
+                         {'codigo': '10-0-1', 'fecha': '2026-12-08', 'direccion': 'LOS ÑANDÚES', 'uso_casa': True})
+        self.assertEqual(self.client.put(url, json.dumps({'datos': {'codigo': '10-4'}}), content_type='application/json').status_code, 200)
+        self.assertEqual([h['codigo'] for h in self.client.get(self.URL).json()['hojas']], ['10-4'])
+        pdf = self.client.get(f'{url}pdf/')
+        self.assertTrue(pdf.content.startswith(b'%PDF'))
+        self.assertIn('Hoja_de_datos_10-4_', pdf['Content-Disposition'])
+
+    def test_rechaza_invalidos(self):
+        for datos in ({}, None, {'fecha': 'ayer'}, {'codigo': 'x' * 301}):
+            self.assertEqual(self._guardar(datos).status_code, 400)
+
+    def test_nadie_ve_hojas_ajenas(self):
+        url = f"{self.URL}{self._guardar({'codigo': '10-1'}).json()['hoja']['id']}/"
+        self.client.force_login(self.beto)
+        self.assertEqual(self.client.get(self.URL).json()['hojas'], [])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(f'{url}pdf/').status_code, 404)
+        self.assertEqual(self.client.delete(url).status_code, 404)
+
+
+class RolGuardiasTest(TestCase):
+    CASILLA = '/api/rol-guardias/casilla/'
+
+    def setUp(self):
+        datos = [
+            ('Ana Carla', 'Prueba', 'Uno', '604'), ('Carmen Ana', 'Prueba', 'Dos', '2'),
+            ('Bruno Ivan', 'Ejemplo', 'Uno', '3'), ('Oscar Bruno', 'Ejemplo', 'Ejemplo', '4'),
+            ('Dario Elias', 'Ficción', 'Tres', '5'),
+        ]
+        self.vol = [Voluntario.objects.create(
+            nombre=n, apellido_paterno=p, apellido_materno=m, clave_bombero=c, rut=f'1111111{i}-1',
+            fecha_nacimiento=date(1990, 1, 1), fecha_ingreso=date(2015, 1, 1), estado_bombero='activo',
+        ) for i, (n, p, m, c) in enumerate(datos)]
+        self._entrar('Teniente Cuarto')
+
+    def _entrar(self, rol):
+        user = User.objects.create_user(f'guardias_{rol}', password='x')
+        user.groups.add(Group.objects.get_or_create(name=rol)[0])
+        self.client.force_login(user)
+
+    def _guardar(self, texto, **cambios):
+        datos = {'fecha': '2027-01-04', 'turno': 'nocturna', 'rol': 'voluntario', 'posicion': 0, 'texto': texto, **cambios}
+        return self.client.put(self.CASILLA, json.dumps(datos), content_type='application/json')
+
+    def _mes(self, mes=1):
+        return self.client.get(f'/api/rol-guardias/?anio=2027&mes={mes}').json()['casillas']
+
+    def test_reconoce_por_clave_y_por_nombre(self):
+        casos = [
+            ('604', 0), ('Ana C Prueba', 0), ('carmen prueba', 1), ('Bruno Ejemplo', 2), ('Oscar Ejemplo', 3),
+            ('VH Elias Ficcion', 4), ('Nadie Conocido', None), ('Prueba', None), ('C Prueba', None),
+        ]
+        for texto, indice in casos:
+            casilla = self._guardar(texto).json()['casilla']
+            self.assertEqual(casilla['voluntario_id'], None if indice is None else self.vol[indice].id, texto)
+        self.assertEqual(self._guardar('dario ficcion').json()['casilla']['texto'], 'Dario Ficción')
+
+    def test_teniente_cuarto_solo_ve_guardias(self):
+        datos = self.client.get('/api/rol-guardias/?anio=2027&mes=1').json()
+        self.assertEqual((datos['puede_editar'], datos['solo_guardias']), (True, True))
+        for url in ['/api/voluntarios/', '/api/voluntarios/lista-activos-simple/', '/api/sanciones/',
+                    '/api/uniformes/', '/api/felicitaciones/', '/api/movimientos-financieros/', '/api/eventos-asistencia/',
+                    '/api/voluntarios/deudores-cuotas-listado/', '/api/auth/users/']:
+            self.assertEqual(self.client.get(url).status_code, 403, url)
+
+    def test_reconoce_claves_de_cargo(self):
+        self.assertEqual(self._guardar('603').json()['casilla']['cargo'], 'Teniente Tercero')
+        self.assertEqual(self._guardar('46').json()['casilla']['cargo'], '')
+
+    def test_guarda_reemplaza_y_borra(self):
+        self._guardar('604')
+        self._guardar('Bruno Ejemplo')
+        self.assertEqual([c['texto'] for c in self._mes()], ['Bruno Ejemplo'])
+        self.assertEqual(self._mes(2), [])
+        self._guardar('  ')
+        self.assertEqual(self._mes(), [])
+
+    def test_rechaza_casillas_invalidas(self):
+        for cambios in [{'rol': 'otro'}, {'posicion': 5}, {'rol': 'a_cargo', 'posicion': 1}, {'posicion': '0'},
+                        {'turno': 'diurna'}, {'fecha': 'x'}, {'texto': 'x' * 121}]:
+            self.assertEqual(self._guardar(**{'texto': '604', **cambios}).status_code, 400, cambios)
+        self.assertEqual(self.client.get('/api/rol-guardias/?anio=2027&mes=13').status_code, 400)
+
+    def test_permisos(self):
+        for rol in ['Ayudante', 'Capitán', 'Director']:
+            self._entrar(rol)
+            datos = self.client.get('/api/rol-guardias/?anio=2027&mes=1').json()
+            self.assertEqual((datos['puede_editar'], datos['solo_guardias']), (False, False))
+            self.assertEqual(self._guardar('604').status_code, 403)
+            self.assertEqual(self.client.post('/api/rol-guardias/importar/').status_code, 403)
+        self._entrar('Tesorero')
+        self.assertEqual(self.client.get('/api/rol-guardias/?anio=2027&mes=1').status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get('/api/rol-guardias/?anio=2027&mes=1').status_code, 401)
+
+    def _importar(self, celdas):
+        from io import BytesIO
+        from openpyxl import Workbook
+        libro, salida = Workbook(), BytesIO()
+        libro.active.title = 'GUARDIAS'
+        for lugar, valor in celdas.items():
+            libro.active[lugar] = valor
+        libro.save(salida)
+        salida.seek(0)
+        salida.name = 'guardias.xlsx'
+        return self.client.post('/api/rol-guardias/importar/', {'archivo': salida})
+
+    def test_importa_la_planilla_y_reemplaza_el_mes(self):
+        from datetime import datetime
+        self._guardar('604')
+        self._guardar('604', fecha='2027-02-01')
+        respuesta = self._importar({
+            'B9': datetime(2027, 1, 1), 'B10': 'A CARGO:  604', 'B11': 'CONDUCTOR  Ana C Prueba', 'B12': 'VOLUNTARIO; Carmen Prueba',
+            'Q8': 'DIURNA 14:00 a 21:00', 'Q9': datetime(2027, 1, 2), 'Q10': 'A CARGO: Nadie Conocido', 'Q12': 'VOLUNTARIO:',
+        })
+        self.assertEqual(respuesta.json(), {'success': True, 'anio': 2027, 'mes': 1, 'total': 4})
+        self.assertEqual({(c['fecha'], c['turno'], c['rol'], c['texto']) for c in self._mes()}, {
+            ('2027-01-01', 'nocturna', 'a_cargo', '604'), ('2027-01-01', 'nocturna', 'conductor', 'Ana C Prueba'),
+            ('2027-01-01', 'nocturna', 'voluntario', 'Carmen Prueba'), ('2027-01-02', 'diurna', 'a_cargo', 'Nadie Conocido'),
+        })
+        self.assertEqual(len(self._mes(2)), 1)
+
+    def test_importar_archivo_malo_no_borra_el_mes(self):
+        from datetime import datetime
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self._guardar('604')
+        malo = self.client.post('/api/rol-guardias/importar/', {'archivo': SimpleUploadedFile('x.xlsx', b'nada')})
+        self.assertEqual(malo.status_code, 400)
+        self.assertEqual(self._importar({'A1': 'hola'}).status_code, 400)
+        self.assertEqual(self._importar({
+            'B9': datetime(2027, 1, 1), 'B10': 'A CARGO: 604', 'C9': datetime(2027, 2, 1), 'C10': 'A CARGO: 604',
+        }).status_code, 400)
+        self.assertEqual(len(self._mes()), 1)

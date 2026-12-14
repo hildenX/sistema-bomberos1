@@ -1821,3 +1821,82 @@ class GrupoSolicitudPago(models.Model):
 
     def __str__(self):
         return f'Grupo #{self.id} - {self.voluntario} - {self.estado}'
+
+
+# ==================== GUARDIAS ====================
+
+class ReporteGuardia(models.Model):
+    """
+    Guardia realizada, registrada desde el portal por el voluntario de guardia.
+    """
+    TIPO_CHOICES = [
+        ('nocturna', 'Guardia Nocturna'),
+        ('diurna', 'Guardia Diurna'),
+        ('preventiva', 'Guardia Preventiva'),
+        ('chequeo', 'Chequeo General'),
+    ]
+
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES)
+    fecha_hora = models.DateTimeField()
+    a_cargo = models.ForeignKey(Voluntario, on_delete=models.PROTECT, related_name='guardias_a_cargo')
+    conductores = models.ManyToManyField(Voluntario, blank=True, related_name='guardias_conductor')
+    voluntarios = models.ManyToManyField(Voluntario, blank=True, related_name='guardias_voluntario')
+    observaciones = models.TextField(blank=True, default='')
+
+    registrado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='guardias_registradas')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-fecha_hora', '-id']
+        verbose_name = 'Reporte de Guardia'
+        verbose_name_plural = 'Reportes de Guardia'
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} - {self.fecha_hora:%d/%m/%Y}"
+
+
+class CasillaRolGuardia(models.Model):
+    """
+    Una casilla del rol mensual de guardias (lo planificado; lo realizado va en
+    ReporteGuardia). `texto` es lo que se ve: un nombre o una clave. Si se
+    reconoce a la persona, queda enlazada en `voluntario`.
+    """
+    TURNO_CHOICES = [('diurna', 'Diurna'), ('nocturna', 'Nocturna')]
+    ROL_CHOICES = [('a_cargo', 'A cargo'), ('conductor', 'Conductor'), ('voluntario', 'Voluntario')]
+
+    fecha = models.DateField()
+    turno = models.CharField(max_length=10, choices=TURNO_CHOICES)
+    rol = models.CharField(max_length=10, choices=ROL_CHOICES)
+    posicion = models.PositiveSmallIntegerField(default=0)
+    texto = models.CharField(max_length=120)
+    voluntario = models.ForeignKey(Voluntario, on_delete=models.SET_NULL, null=True, blank=True, related_name='casillas_rol_guardia')
+
+    class Meta:
+        ordering = ['fecha', 'turno', 'rol', 'posicion']
+        verbose_name = 'Casilla del Rol de Guardias'
+        verbose_name_plural = 'Rol de Guardias'
+        constraints = [
+            models.UniqueConstraint(fields=['fecha', 'turno', 'rol', 'posicion'], name='casilla_rol_guardia_unica'),
+        ]
+
+    def __str__(self):
+        return f"{self.fecha:%d/%m/%Y} {self.get_turno_display()} - {self.get_rol_display()}: {self.texto}"
+
+
+class HojaDatos(models.Model):
+    """
+    Hoja "Datos de Llamados" llenada desde el portal. Los campos están definidos
+    en voluntarios/hoja_datos.py; aquí se guardan tal cual en `datos`.
+    """
+    datos = models.JSONField(default=dict)
+    registrado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='hojas_datos')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+        verbose_name = 'Hoja de Datos'
+        verbose_name_plural = 'Hojas de Datos'
+
+    def __str__(self):
+        return f"{self.datos.get('codigo') or 'Sin código'} - {self.datos.get('fecha') or 'sin fecha'}"

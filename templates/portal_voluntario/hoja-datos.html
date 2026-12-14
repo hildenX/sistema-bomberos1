@@ -1,0 +1,67 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- Ancho fijo: en el celular se ve la hoja completa, como el papel -->
+    <meta name="viewport" content="width=850, user-scalable=yes">
+    <title>Hoja de Datos · Portal del Voluntario</title>
+    <link rel="stylesheet" href="{% static 'css/hoja-datos.css' %}?v=1">
+</head>
+<body>
+    <div class="hd-controles">
+        <div class="hd-controles-top">
+            <strong>📋 Generador de Hoja de Datos</strong>
+            <a href="/portal/panel/">Volver a mi perfil</a>
+        </div>
+        <p id="hdEstado" role="status">Al descargar, la hoja queda guardada en tu historial.</p>
+        <div class="hd-botones">
+            <a class="is-naranjo" href="/portal/panel/#guardias"><span>🛡️</span>Guardia</a>
+            <button type="button" class="is-azul" id="hdHistorial"><span>🕒</span>Historial</button>
+            <button type="button" class="is-rojo" id="hdLimpiar"><span>🗑️</span>Limpiar</button>
+            <button type="button" class="is-verde" id="hdDescargar"><span>📥</span>Descargar</button>
+        </div>
+    </div>
+
+    <form id="hojaForm" autocomplete="off">
+        {% for pagina in paginas %}
+        <section class="hd-pagina">
+            {% for b in pagina %}
+            {% if b.clase == 'cabecera' %}
+            <header class="hd-cabecera">
+                <div class="hd-logo"><img src="{% static 'img/logo_cbpm.png' %}" alt="">CUERPO DE BOMBEROS<br>PUERTO MONTT</div>
+                <h1>DATOS DE LLAMADOS</h1>
+                <div class="hd-folio">{% for c in b.celdas %}{% include 'portal_voluntario/_hoja_celda.html' %}{% endfor %}</div>
+            </header>
+            {% elif b.clase == 'titulo' %}
+            <h2>{{ b.label }}</h2>
+            {% elif b.clase == 'tabla' %}
+            <table>
+                <thead><tr>{% for titulo, ancho in b.columnas %}<th style="width:{{ ancho }}%">{{ titulo }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {% for f in b.filas %}
+                    <tr>{% for c in f.celdas %}<td><div>{% if forloop.first %}<b>{{ f.n }}.-</b>{% endif %}<input type="text" name="{{ c.name }}" maxlength="{{ max_largo }}" aria-label="Lesionado {{ f.n }}"></div></td>{% endfor %}</tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% elif b.clase == 'firmas' %}
+            <div class="hd-firmas">
+                {% for c in b.celdas %}
+                <label><input type="text" name="{{ c.name }}" maxlength="{{ max_largo }}">{{ c.lineas.0 }}<br>{{ c.lineas.1 }}</label>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="hd-fila gap-{{ b.gap }}">{% for c in b.celdas %}{% include 'portal_voluntario/_hoja_celda.html' %}{% endfor %}</div>
+            {% endif %}
+            {% endfor %}
+        </section>
+        {% endfor %}
+    </form>
+
+    <dialog id="hdDialogo" aria-labelledby="hdDialogoTitulo">
+        <div class="hd-dialogo-top"><h2 id="hdDialogoTitulo">Historial</h2><button type="button" id="hdCerrar" aria-label="Cerrar">×</button></div>
+        <p>Tus últimas 50 hojas. Solo tú las ves en el portal.</p>
+        <div id="hdLista"></div>
+    </dialog>
+    <script src="{% static 'js/hoja-datos.js' %}?v=1"></script>
+</body>
+</html>

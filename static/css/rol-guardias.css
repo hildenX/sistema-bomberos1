@@ -1,0 +1,63 @@
+/* Rol de guardias: la barra sigue la línea oscura del sistema; la hoja imita la planilla */
+* { box-sizing: border-box; }
+body { margin: 0; background: #131315; color: #f0f0f0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+
+.rg-barra { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 20px; background: #1d1d20; border-bottom: 1px solid #2f2f35; }
+.rg-mes { display: flex; gap: 6px; }
+.rg-btn, .rg-mes input {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border: 1px solid #3d3d44; border-radius: 6px;
+  background: #242428; color: #f0f0f0; font: inherit; font-size: .9rem; font-weight: 600; text-decoration: none; cursor: pointer; color-scheme: dark;
+}
+.rg-btn:hover { background: #2f2f35; }
+.rg-btn.is-pri { background: #c0392b; border-color: #c0392b; }
+.rg-btn.is-pri:hover { background: #e74c3c; }
+.rg-btn[hidden], .rg-mes[hidden] { display: none; }
+.rg-btn:focus-visible, .rg-btn:focus-within, .rg-mes input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.rg-btn input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.rg-estado { flex: 1; min-width: 160px; margin: 0; color: #9a9aa3; font-size: .9rem; text-align: right; }
+.rg-estado.is-error { color: #ff8a7a; font-weight: 600; }
+.rg-ayuda { margin: 0; padding: 12px 20px 0; color: #b5b5bd; font-size: .88rem; line-height: 1.5; }
+.rg-marca { padding: 1px 6px; border-radius: 3px; color: #111; }
+
+.rg-scroll { overflow-x: auto; padding: 16px 20px 40px; }
+.rg-hoja { min-width: 2020px; padding: 16px; background: #fff; color: #000; font-family: 'Aptos Narrow', 'Arial Narrow', Arial, sans-serif; }
+.rg-titulo { display: flex; align-items: center; justify-content: space-between; padding: 8px 60px; border: 2px solid #000; }
+.rg-titulo img { height: 76px; }
+.rg-titulo h1 { margin: 0; font-size: 3.6rem; font-weight: 700; line-height: 1.1; text-align: center; }
+
+.rg-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.rg-tabla td { height: 24px; padding: 0; font-size: .92rem; }
+.rg-tabla .rg-turno, .rg-tabla .rg-fecha, .rg-tabla .rg-casilla { border: 1px solid #000; }
+.rg-turno { padding-top: 2px; font-weight: 700; text-align: center; }
+.rg-fecha { text-align: center; }
+.rg-separa td { height: 22px; }
+.rg-casilla label { display: flex; align-items: center; height: 100%; padding-left: 5px; white-space: nowrap; }
+.rg-casilla input { flex: 1; min-width: 0; height: 24px; margin-left: 3px; padding: 0 4px; border: 0; background: transparent; color: #000; font: inherit; }
+.rg-casilla input::-webkit-calendar-picker-indicator { display: none !important; }
+.rg-casilla input:hover:enabled { background: #eef3fb; }
+.rg-casilla input:focus { outline: 2px solid #1f6f43; outline-offset: -1px; background: #fff; }
+.rg-casilla input:disabled { opacity: 1; }
+.is-desconocido { background: #ffd9a0 !important; }
+.is-repetido { background: #ffb3ab !important; }
+
+.rg-leyenda { display: flex; align-items: flex-start; gap: 24px; padding-right: 24px; }
+.rg-leyenda table { border-collapse: collapse; border: 2px solid #000; }
+.rg-leyenda th, .rg-leyenda td { height: 24px; padding: 2px 14px; border: 1px solid #000; text-align: center; white-space: nowrap; }
+.rg-leyenda p { margin: 52px 0 0; white-space: nowrap; }
+.rg-con-leyenda { vertical-align: top; }
+#rgPie .rg-leyenda { margin-top: 22px; }
+
+.rg-clave { width: min(400px, calc(100% - 32px)); padding: 24px; border: 1px solid #2f2f35; border-radius: 10px; background: #1d1d20; color: #f0f0f0; }
+.rg-clave::backdrop { background: rgba(0, 0, 0, .7); }
+.rg-clave h2 { margin: 0 0 16px; font-size: 1.2rem; }
+.rg-clave label { display: block; margin-bottom: 14px; font-size: .88rem; font-weight: 600; }
+.rg-clave input { width: 100%; min-height: 42px; margin-top: 6px; padding: 8px 12px; border: 1px solid #3d3d44; border-radius: 6px; background: #131315; color: #f0f0f0; font: inherit; font-size: 1rem; }
+.rg-clave-error { min-height: 1.3em; margin: 0 0 12px; color: #ff8a7a; font-size: .88rem; }
+
+@media print {
+  @page { size: landscape; margin: 6mm; }
+  body, .rg-scroll { background: #fff; padding: 0; overflow: visible; }
+  .rg-barra, .rg-ayuda { display: none; }
+  .rg-hoja { zoom: .5; min-width: 0; width: 2080px; padding: 0; }
+  .is-desconocido, .is-repetido { background: transparent !important; }
+}
