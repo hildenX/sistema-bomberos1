@@ -737,10 +737,13 @@
 
     function renderGuardias() {
         const d = guardiasCache;
-        document.getElementById('pvGuardiasTotal').innerHTML = `<b>${d.total_anio}</b><span>guardia${d.total_anio === 1 ? '' : 's'} en ${d.anio}</span>`;
+        const delRol = d.del_rol || 0;
+        document.getElementById('pvGuardiasTotal').innerHTML = `<b>${d.total_anio}</b><span>guardia${d.total_anio === 1 ? '' : 's'} en ${d.anio}${delRol ? ` · incluye ${delRol} del rol confirmada${delRol === 1 ? '' : 's'} por el Teniente Cuarto` : ''}</span>`;
         const nombres = (lista) => lista.map((p) => escapeHtml(etiquetaPersona(p))).join('<br>');
         renderList('pvGuardias', d.guardias,
-            '<div class="pv-vacio">Aún no apareces en ninguna guardia registrada.</div>',
+            delRol
+                ? '<div class="pv-vacio">No has registrado guardias con el formulario. Las del rol están arriba, en <b>Mi rol de guardias</b>.</div>'
+                : '<div class="pv-vacio">Aún no apareces en ninguna guardia registrada.</div>',
             (g) => `
                 <details class="pv-guardia">
                     <summary>

@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from .models import ReporteGuardia, Voluntario
+from .models import CasillaRolGuardia, ReporteGuardia, Voluntario
 from .portal_views import _json_error, _parse_request_data, _require_portal_user
 
 # Plazo para que quien registró una guardia la pueda borrar si se equivocó
@@ -121,12 +121,34 @@ def portal_guardias_view(request):
                 .select_related('a_cargo', 'registrado_por__portal_profile__voluntario')
                 .prefetch_related('conductores', 'voluntarios')[:30])
     anio = timezone.localdate().year
+    reportes = ReporteGuardia.objects.filter(mias, fecha_hora__year=anio).distinct()
+    rol = _guardias_rol_cumplidas(yo, anio)
+    # Una guardia del rol que además se registró con el formulario cuenta una vez
+    repetidas = {_turno_del_reporte(r) for r in reportes} & rol
     return JsonResponse({
         'success': True,
         'anio': anio,
-        'total_anio': ReporteGuardia.objects.filter(mias, fecha_hora__year=anio).distinct().count(),
+        'total_anio': reportes.count() + len(rol - repetidas),
+        'del_rol': len(rol),
         'guardias': [_serializar(g, profile) for g in guardias],
     })
+
+
+def _guardias_rol_cumplidas(voluntario, anio):
+    """{(fecha, turno)} del rol de guardias que el Teniente Cuarto marcó como cumplidas por el voluntario."""
+    del_anio = CasillaRolGuardia.objects.filter(fecha__year=anio)
+    propias = del_anio.filter(voluntario=voluntario, asistencia='asistio').values_list('fecha', 'turno')
+    reemplazos = del_anio.filter(reemplazo=voluntario, asistencia='reemplazo').values_list('fecha', 'turno')
+    return set(propias) | set(reemplazos)
+
+
+def _turno_del_reporte(reporte):
+    """(fecha, turno) del rol al que corresponde una guardia registrada (la nocturna se registra a veces de madrugada)."""
+    momento = timezone.localtime(reporte.fecha_hora)
+    fecha = momento.date()
+    if reporte.tipo == 'nocturna' and momento.hour < 14:
+        fecha -= timedelta(days=1)
+    return (fecha, reporte.tipo)
 
 
 @csrf_exempt

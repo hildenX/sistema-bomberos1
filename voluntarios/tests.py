@@ -1408,6 +1408,28 @@ class RolGuardiasTest(TestCase):
         self.assertEqual(self.client.get('/api/portal/rol-guardias/calendario/?anio=2026').status_code, 400)
         self.assertEqual(self.client.get('/portal/calendario-guardias/').status_code, 200)
 
+    def test_mis_guardias_suma_las_del_rol_sin_repetir(self):
+        from unittest import mock
+        from voluntarios.models import ReporteGuardia
+        from datetime import datetime
+        anio = date.today().year
+        sabado = date(anio, 1, 1) + timedelta(days=(5 - date(anio, 1, 1).weekday()) % 7)
+        for turno in ('diurna', 'nocturna'):
+            self._guardar('Carmen Prueba', fecha=sabado.isoformat(), turno=turno)
+            with mock.patch('django.utils.timezone.localdate', return_value=sabado + timedelta(days=2)):
+                self._marcar('asistio', fecha=sabado.isoformat(), turno=turno)
+        self._guardar('Bruno Ejemplo', fecha=(sabado + timedelta(days=1)).isoformat(), turno='diurna')
+        with mock.patch('django.utils.timezone.localdate', return_value=sabado + timedelta(days=2)):
+            self._marcar('reemplazo', fecha=(sabado + timedelta(days=1)).isoformat(), turno='diurna', reemplazo='Carmen Prueba')
+        # La nocturna del sábado también se registró con el formulario, el domingo de madrugada
+        madrugada = timezone.make_aware(datetime.combine(sabado + timedelta(days=1), datetime.min.time().replace(hour=2)))
+        reporte = ReporteGuardia.objects.create(tipo='nocturna', fecha_hora=madrugada, a_cargo=self.vol[1])
+        ReporteGuardia.objects.create(tipo='preventiva', fecha_hora=madrugada, a_cargo=self.vol[1])
+        self.client.force_login(self.vol[1].portal_profile.user)
+        datos = self.client.get('/api/portal/guardias/').json()
+        self.assertEqual((datos['total_anio'], datos['del_rol']), (4, 3))  # 2 formularios + 3 del rol - 1 repetida
+        reporte.delete()
+
     def test_reconoce_claves_de_cargo(self):
         self.assertEqual(self._guardar('603').json()['casilla']['cargo'], 'Teniente Tercero')
         self.assertEqual(self._guardar('46').json()['casilla']['cargo'], '')
