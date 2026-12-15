@@ -261,11 +261,12 @@
             return new Option(detalle.filter(Boolean).join(' · '), v.etiqueta);
         }));
 
+        const textoDe = (id) => ([...datosCasilla.values()].find((c) => String(c.voluntario_id) === id) || { texto: `#${id}` }).texto;
         const grupos = new Map();
         const agregar = (grupo, id) => {
             if (!grupos.has(grupo)) grupos.set(grupo, []);
             grupos.get(grupo).push({
-                nombre: personas.get(Number(id)) || `#${id}`, hechas: asignadas.get(id) || 0, cuota: cuotas[id], cumplio: cumplidas.get(id) || 0,
+                nombre: personas.get(Number(id)) || textoDe(id), hechas: asignadas.get(id) || 0, cuota: cuotas[id], cumplio: cumplidas.get(id) || 0,
             });
         };
         Object.keys(cuotas).forEach((id) => { if (cuotas[id] > 0 || asignadas.has(id)) agregar(cuotas[id], id); });
@@ -296,7 +297,7 @@
             });
             return tabla;
         }));
-        $('rgResumen').hidden = orden.length === 0;
+        $('rgResumen').hidden = PORTAL || orden.length === 0;
         resumirAsistencia();
     }
 
@@ -319,7 +320,7 @@
             const tr = cuerpo.insertRow();
             [p.nombre, p.asistio, p.reemplazo, p.recupera, p.falto, p.hizo].forEach((v) => { tr.insertCell().textContent = v || ''; });
         });
-        $('rgAsisResumen').hidden = filas.size === 0;
+        $('rgAsisResumen').hidden = PORTAL || filas.size === 0;
         const pendientesConfirmar = [...datosCasilla.values()].filter(porConfirmar).length;
         $('rgPorConfirmar').textContent = pendientesConfirmar
             ? `${pendientesConfirmar} ${pendientesConfirmar === 1 ? 'guardia marcada' : 'guardias marcadas'} desde el celular por confirmar.` : '';
