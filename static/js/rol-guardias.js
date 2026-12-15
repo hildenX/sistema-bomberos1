@@ -118,12 +118,19 @@
         resumir();
     }
 
-    // Guardias asignadas a cada persona (diurnas y nocturnas), contra su cuota, agrupadas como la tabla de la compañía
+    // Cuentan para la cuota solo los turnos de fin de semana: viernes noche, sábado día y noche, domingo día.
+    // De domingo en la noche a viernes en la mañana están los turnos semanales.
+    function cuentaParaCuota(fecha, turno) {
+        const dia = new Date(`${fecha}T12:00:00`).getDay();
+        return (dia === 5 && turno === 'nocturna') || dia === 6 || (dia === 0 && turno === 'diurna');
+    }
+
+    // Guardias de fin de semana de cada persona contra su cuota, agrupadas como la tabla de la compañía
     function resumir() {
         const turnos = new Map();  // id -> turnos distintos; repetido en un mismo turno cuenta una vez
         document.querySelectorAll('#rgCuerpo input').forEach((i) => {
             const id = i.dataset.voluntario;
-            if (!id) return;
+            if (!id || !cuentaParaCuota(i.dataset.fecha, i.dataset.turno)) return;
             if (!turnos.has(id)) turnos.set(id, new Set());
             turnos.get(id).add(`${i.dataset.fecha}|${i.dataset.turno}`);
         });

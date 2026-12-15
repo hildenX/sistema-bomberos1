@@ -1884,7 +1884,10 @@ class CasillaRolGuardia(models.Model):
 
 
 class CuotaGuardia(models.Model):
-    """Cuántas guardias (diurnas y nocturnas) le corresponden a un voluntario cada mes."""
+    """
+    Cuántas guardias de fin de semana le corresponden a un voluntario cada mes:
+    viernes noche, sábado día y noche, domingo día (el resto son turnos semanales).
+    """
     voluntario = models.OneToOneField(Voluntario, on_delete=models.CASCADE, related_name='cuota_guardia')
     cantidad = models.PositiveSmallIntegerField()
 
