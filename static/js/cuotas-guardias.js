@@ -1,4 +1,4 @@
-/* Cuotas de guardia: cuántas guardias le tocan a cada voluntario al mes */
+/* Cuotas de guardia: cuántas guardias de fin de semana le tocan a cada voluntario al mes */
 (() => {
     const $ = (id) => document.getElementById(id);
     const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
