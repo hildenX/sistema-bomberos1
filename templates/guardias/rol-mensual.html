@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rol de Guardias - Sistema Bomberos</title>
-    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=9">
 </head>
 <body>
 {% csrf_token %}
@@ -28,6 +28,7 @@
     Escribe el nombre o la clave y se guarda solo al salir de la casilla. Enter baja a la siguiente.
     <span class="rg-marca is-desconocido">Naranjo</span>: no se reconoce entre los voluntarios activos.
     <span class="rg-marca is-repetido">Rojo</span>: repetido en el mismo turno.
+    <span class="rg-marca is-sobre-cuota">Celeste</span>: ya tenía completa su cuota del mes.
     Encabezados: <span class="rg-marca rg-t-diurna">diurna</span> y <span class="rg-marca rg-t-nocturna">nocturna</span> de fin de semana (viernes noche a domingo día), que son las que cuentan para las cuotas;
     <span class="rg-marca rg-t-semanal">semanal</span>, de domingo noche a viernes mañana. El resumen de cuotas está abajo de la hoja.
 </p>
@@ -69,6 +70,6 @@
     </div>
 </template>
 
-<script src="{% static 'js/rol-guardias.js' %}?v=8"></script>
+<script src="{% static 'js/rol-guardias.js' %}?v=9"></script>
 </body>
 </html>

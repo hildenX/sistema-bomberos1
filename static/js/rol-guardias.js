@@ -20,10 +20,13 @@
     let carga = 0;
     let personas = new Map();  // id -> etiqueta
     let cuotas = {};  // id -> guardias al mes
+    let listaVoluntarios = [];
+    let asignadas = new Map();  // id -> guardias de fin de semana anotadas en el mes
 
     function estado(texto, error = false) {
         $('rgEstado').textContent = texto;
         $('rgEstado').classList.toggle('is-error', error);
+        $('rgEstado').classList.remove('is-aviso');
     }
 
     async function pedir(url, opciones = {}) {
@@ -143,7 +146,27 @@
             if (!turnos.has(id)) turnos.set(id, new Set());
             turnos.get(id).add(`${i.dataset.fecha}|${i.dataset.turno}`);
         });
-        const asignadas = new Map([...turnos].map(([id, t]) => [id, t.size]));
+        asignadas = new Map([...turnos].map(([id, t]) => [id, t.size]));
+
+        // Las guardias que pasan la cuota (de la primera que sobra en adelante) quedan en celeste
+        document.querySelectorAll('#rgCuerpo input').forEach((i) => {
+            const id = i.dataset.voluntario;
+            const cuota = cuotas[id];
+            const sobra = Boolean(id) && cuota != null && cuentaParaCuota(i.dataset.fecha, i.dataset.turno)
+                && [...turnos.get(id)].sort().indexOf(`${i.dataset.fecha}|${i.dataset.turno}`) >= cuota;
+            i.classList.toggle('is-sobre-cuota', sobra);
+            if (sobra) i.title = `${personas.get(Number(id))} ya tenía su cuota completa (${guardias(cuota)} de fin de semana)`;
+        });
+
+        // La lista de nombres muestra cuánto lleva cada uno
+        $('rgVoluntarios').replaceChildren(...listaVoluntarios.map((v) => {
+            const lleva = asignadas.get(String(v.id)) || 0;
+            const cuota = cuotas[v.id];
+            const detalle = [v.clave && `Clave ${v.clave}`,
+                cuota != null ? `lleva ${lleva} de ${cuota}${lleva > cuota ? ' (se pasó)' : lleva === cuota ? ' (completo)' : ''}` : lleva ? `lleva ${lleva}` : ''];
+            return new Option(detalle.filter(Boolean).join(' · '), v.etiqueta);
+        }));
+
         const grupos = new Map();
         const agregar = (grupo, id) => {
             if (!grupos.has(grupo)) grupos.set(grupo, []);
@@ -170,6 +193,20 @@
         $('rgResumen').hidden = orden.length === 0;
     }
 
+    const guardias = (n) => `${n} ${n === 1 ? 'guardia' : 'guardias'}`;
+
+    // "Cristian Vera ya tenía su cuota completa" al anotar a alguien que ya completó la cuota
+    function avisoCuota(casilla, fecha, turno) {
+        const id = casilla && casilla.voluntario_id;
+        const cuota = id ? cuotas[id] : undefined;
+        if (cuota == null || !cuentaParaCuota(fecha, turno)) return '';
+        const lleva = asignadas.get(String(id)) || 0;
+        const nombre = personas.get(id);
+        if (lleva > cuota) return `Ojo: ${nombre} ya tenía su cuota completa (${guardias(cuota)} de fin de semana); con esta lleva ${lleva}`;
+        if (lleva === cuota) return `Guardado. ${nombre} completó su cuota: ${guardias(cuota)} de fin de semana`;
+        return '';
+    }
+
     async function cargar() {
         const [anio, mes] = $('rgMes').value.split('-').map(Number);
         if (!anio || !mes) return;
@@ -183,7 +220,7 @@
             $('rgTitulo').textContent = `GUARDIAS ${nombreMes.toUpperCase()} ${anio}`;
             personas = new Map(datos.voluntarios.map((v) => [v.id, v.etiqueta]));
             cuotas = datos.cuotas || {};
-            $('rgVoluntarios').replaceChildren(...datos.voluntarios.map((v) => new Option(v.clave ? `Clave ${v.clave}` : '', v.etiqueta)));
+            listaVoluntarios = datos.voluntarios;
             $('rgSubir').hidden = $('rgAyuda').hidden = !datos.puede_editar;
             // La cuenta del Teniente Cuarto vuelve a su panel
             $('rgVolver').href = datos.solo_guardias ? '/panel-guardias.html' : '/sistema.html';
@@ -217,7 +254,9 @@
                 if (input.value.trim() === texto) pintarCasilla(input, datos.casilla);
                 marcarRepetidos(fecha, turno);
                 resumir();
-                estado('Guardado');
+                const aviso = avisoCuota(datos.casilla, fecha, turno);
+                estado(aviso || 'Guardado');
+                $('rgEstado').classList.toggle('is-aviso', aviso.startsWith('Ojo'));
             } catch (err) {
                 estado(`No se guardó "${texto || 'casilla vacía'}" (${fecha.split('-').reverse().join('-')}): ${err.message}`, true);
             }

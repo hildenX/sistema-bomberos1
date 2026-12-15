@@ -45,6 +45,8 @@ body { margin: 0; background: #131315; color: #f0f0f0; font-family: 'Inter', -ap
 .is-repetido { background: #ffb3ab !important; }
 .is-falta { background: #ffd9a0; }
 .is-sobra { background: #c9dcff; }
+.is-sobre-cuota { background: #c9dcff !important; }
+.rg-estado.is-aviso { color: #ffd84d; font-weight: 600; }
 
 /* Resumen de cuotas bajo la hoja */
 .rg-resumen { margin-top: 16px; }
@@ -71,7 +73,7 @@ body { margin: 0; background: #131315; color: #f0f0f0; font-family: 'Inter', -ap
   /* Cabe en una hoja carta u oficio horizontal, también los meses de 6 semanas */
   .rg-hoja { zoom: .56; min-width: 0; width: 1760px; padding: 0; }
   .rg-tabla td { font-size: .8rem; }
-  .is-desconocido, .is-repetido { background: transparent !important; }
+  .is-desconocido, .is-repetido, .is-sobre-cuota { background: transparent !important; }
   /* El resumen va en una hoja aparte para que el calendario siga cabiendo en una */
   .rg-resumen { break-before: page; zoom: .8; width: auto; margin: 0; }
   .rg-grupos td.is-falta, .rg-grupos td.is-sobra, .rg-marca { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
