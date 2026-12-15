@@ -1879,6 +1879,10 @@ class CasillaRolGuardia(models.Model):
     reemplazo_texto = models.CharField(max_length=120, blank=True, default='')
     reemplazo = models.ForeignKey(Voluntario, on_delete=models.SET_NULL, null=True, blank=True, related_name='reemplazos_rol_guardia')
     recupera_fecha = models.DateField(null=True, blank=True)
+    # El voluntario marcó desde su celular que estaba en el cuartel (queda por confirmar).
+    # Solo se guarda la distancia al cuartel, no su ubicación.
+    autoregistro_en = models.DateTimeField(null=True, blank=True)
+    autoregistro_distancia = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ['fecha', 'turno', 'rol', 'posicion']
@@ -1890,6 +1894,22 @@ class CasillaRolGuardia(models.Model):
 
     def __str__(self):
         return f"{self.fecha:%d/%m/%Y} {self.get_turno_display()} - {self.get_rol_display()}: {self.texto}"
+
+
+class UbicacionCuartel(models.Model):
+    """Dónde está el cuartel, para comprobar que quien marca su guardia desde el celular está ahí. Hay una sola."""
+    latitud = models.FloatField()
+    longitud = models.FloatField()
+    radio_metros = models.PositiveIntegerField(default=150)
+    actualizado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Ubicación del Cuartel'
+        verbose_name_plural = 'Ubicación del Cuartel'
+
+    def __str__(self):
+        return f"Cuartel ({self.latitud:.5f}, {self.longitud:.5f}), radio {self.radio_metros} m"
 
 
 class CuotaGuardia(models.Model):

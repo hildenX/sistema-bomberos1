@@ -445,6 +445,8 @@
 
     function pillAsistencia(g) {
         if (g.asistencia === 'asistio') return '<span class="pv-pill is-aprobada">Asististe</span>';
+        if (!g.asistencia && g.autoregistro_en) return '<span class="pv-pill is-pendiente">Marcaste · por confirmar</span>';
+        if (g.puede_marcar) return `<button type="button" class="pv-btn is-pri" data-marcar="${escapeHtml([g.fecha, g.turno, g.rol, g.posicion].join('|'))}">Estoy de guardia</button>`;
         if (g.asistencia === 'reemplazo') return `<span class="pv-pill is-observada">Te reemplazó ${escapeHtml(g.reemplazo_texto)}</span>`;
         if (g.asistencia === 'recupera') return `<span class="pv-pill is-pendiente">Recuperas el ${escapeHtml(fechaCorta(g.recupera_fecha))}</span>`;
         if (g.asistencia === 'falto') return '<span class="pv-pill is-rechazada">No asististe</span>';
@@ -474,7 +476,7 @@
                     <article class="pv-post">
                         <div>
                             <b>${escapeHtml(capital(new Date(`${i.g.fecha}T12:00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })))}</b>
-                            <p>${escapeHtml(i.titulo)}</p>
+                            <p>${escapeHtml(i.titulo)}${i.g.horario ? ` · ${escapeHtml(i.g.horario)}` : ''}</p>
                         </div>
                         ${i.pill}
                     </article>`).join('')}`;
@@ -499,6 +501,41 @@
             <div class="pv-asis-total"><b>Cantidad: ${d.fin_de_semana}</b><span>${detalle.join(' · ')}</span></div>
             ${proxima ? `<p class="pv-rol-prox">Próxima: <b>${escapeHtml(fechaCorta(proxima.fecha))}</b>, ${TURNO_ROL(proxima).toLowerCase()}</p>` : ''}
             <a class="pv-btn is-sec is-full" href="#guardias">Ver mi rol</a>`;
+    }
+
+    function ubicacionActual() {
+        return new Promise((resolve, reject) => {
+            if (!navigator.geolocation) { reject(new Error('Tu navegador no permite saber la ubicación')); return; }
+            navigator.geolocation.getCurrentPosition(resolve, (e) => reject(new Error(e.code === 1
+                ? 'Necesitamos tu ubicación para comprobar que estás en el cuartel. Permítela en el navegador y vuelve a intentar'
+                : 'No se pudo obtener tu ubicación. Activa el GPS y vuelve a intentar')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+        });
+    }
+
+    async function marcarGuardia(boton) {
+        const [fecha, turno, rol, posicion] = boton.dataset.marcar.split('|');
+        const aviso = document.getElementById('pvRolAviso');
+        aviso.className = 'pv-msg';
+        aviso.textContent = 'Buscando tu ubicación…';
+        boton.disabled = true;
+        try {
+            const pos = await ubicacionActual();
+            await request('/api/portal/rol-guardias/marcar/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+                body: JSON.stringify({
+                    fecha, turno, rol, posicion: Number(posicion),
+                    latitud: pos.coords.latitude, longitud: pos.coords.longitude, precision: pos.coords.accuracy,
+                }),
+            });
+            await loadRol();
+            aviso.className = 'pv-msg is-ok';
+            aviso.textContent = 'Listo, quedó marcada. El Teniente Cuarto la confirmará.';
+        } catch (err) {
+            boton.disabled = false;
+            aviso.className = 'pv-msg is-error';
+            aviso.textContent = err.message;
+        }
     }
 
     async function loadRol() {
@@ -864,6 +901,10 @@
         window.addEventListener('hashchange', aplicarTab);
         aplicarTab();
         await Promise.all([loadAsistencias(), loadDashboard(), loadGuardias(), loadRol()]);
+        document.getElementById('pvRol').addEventListener('click', (e) => {
+            const boton = e.target.closest('[data-marcar]');
+            if (boton) marcarGuardia(boton);
+        });
         renderInicio();
         initGuardias();
         document.getElementById('pvAsisAnio').addEventListener('change', (e) => loadAsistencias(e.target.value));

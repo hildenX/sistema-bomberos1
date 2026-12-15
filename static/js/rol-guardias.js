@@ -63,7 +63,10 @@
 
     const fechaCorta = (f) => f.split('-').reverse().join('-');
 
+    const porConfirmar = (c) => Boolean(c) && !c.asistencia && Boolean(c.autoregistro_en);
+
     function describirAsistencia(c) {
+        if (porConfirmar(c)) return 'Marcó desde su celular, falta confirmar';
         if (!c || !c.asistencia) return '';
         if (c.asistencia === 'reemplazo') return `Dejó reemplazo: ${c.reemplazo_texto}`;
         if (c.asistencia === 'recupera') return `Recuperará el ${fechaCorta(c.recupera_fecha)}`;
@@ -74,6 +77,7 @@
         const llave = clave(input.dataset);
         if (casilla) datosCasilla.set(llave, casilla); else datosCasilla.delete(llave);
         Object.keys(ASISTENCIA).forEach((a) => input.classList.toggle(`is-a-${a}`, Boolean(casilla) && casilla.asistencia === a));
+        input.classList.toggle('is-a-porconfirmar', porConfirmar(casilla));
         input.value = casilla ? casilla.texto : '';
         input.dataset.guardado = input.value;
         input.dataset.voluntario = (casilla && casilla.voluntario_id) || '';
@@ -263,6 +267,9 @@
             [p.nombre, p.asistio, p.reemplazo, p.recupera, p.falto, p.hizo].forEach((v) => { tr.insertCell().textContent = v || ''; });
         });
         $('rgAsisResumen').hidden = filas.size === 0;
+        const pendientesConfirmar = [...datosCasilla.values()].filter(porConfirmar).length;
+        $('rgPorConfirmar').textContent = pendientesConfirmar
+            ? `${pendientesConfirmar} ${pendientesConfirmar === 1 ? 'guardia marcada' : 'guardias marcadas'} desde el celular por confirmar.` : '';
     }
 
     const guardias = (n) => `${n} ${n === 1 ? 'guardia' : 'guardias'}`;
@@ -370,6 +377,9 @@
         $('rgDlgFecha').value = c.recupera_fecha || '';
         $('rgDlgFecha').min = iso(new Date(new Date(`${c.fecha}T12:00:00`).getTime() + 864e5));
         $('rgDlgError').textContent = '';
+        $('rgDlgAuto').textContent = c.autoregistro_en
+            ? `Marcó desde su celular el ${new Date(c.autoregistro_en).toLocaleString('es-CL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, a ${c.autoregistro_distancia} m del cuartel.${porConfirmar(c) ? ' Si estuvo, confirma con "Asistió".' : ''}`
+            : '';
         $('rgDialogo').showModal();
     }
 

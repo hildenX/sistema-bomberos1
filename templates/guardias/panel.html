@@ -9,9 +9,10 @@
         if (!localStorage.getItem('currentUser')) window.location.replace('/');
     </script>
     <link rel="stylesheet" href="{% static 'css/sidebar.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=10">
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=11">
 </head>
 <body class="pg">
+{% csrf_token %}
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
         <img src="{% static 'img/logobomba.png' %}" class="sidebar-logo-img" alt="Logo Bomberos">
@@ -47,6 +48,17 @@
 
         <div class="pg-meses" id="pgMeses" aria-live="polite"></div>
 
+        <section class="pg-panel pg-cuartel" id="pgCuartel" hidden>
+            <h2>Ubicación del cuartel</h2>
+            <p id="pgCuartelEstado">Cargando…</p>
+            <p>Sirve para que los voluntarios marquen desde su celular que están de guardia: solo pueden hacerlo dentro del radio y durante su turno. Hazlo estando en el cuartel, con el GPS activado.</p>
+            <div class="pg-cuartel-acc">
+                <button class="rg-btn is-pri" type="button" id="pgCuartelFijar">Fijar ubicación aquí</button>
+                <label>Radio <input type="number" id="pgCuartelRadio" min="30" max="2000" step="10" value="150"> m</label>
+            </div>
+            <p class="pg-msg" id="pgCuartelMsg" role="status"></p>
+        </section>
+
         <section class="pg-panel">
             <h2>Cómo se llena</h2>
             <ol>
@@ -56,6 +68,7 @@
                 <li>Revisa lo que salga en <span class="rg-marca is-repetido">rojo</span>: la misma persona dos veces en un turno.</li>
                 <li>Bajo la hoja sale el resumen de <b>Cuotas de Guardia</b>: lo que falta o sobra a cada uno en guardias de fin de semana. Las cuotas se ajustan en su página del menú.</li>
                 <li>Cuando esté listo, usa <b>Imprimir</b>.</li>
+                <li>Después de cada guardia, en la pestaña <b>Asistencia</b> marca quién asistió. Lo que marcaron los voluntarios desde su celular sale en verde claro para que lo confirmes.</li>
             </ol>
         </section>
     </main>
@@ -68,6 +81,8 @@
     if (!(await checkAuth())) { window.location.replace('/'); return; }
     const rol = window.currentUser.role;
     if (rol === 'Teniente Cuarto') document.getElementById('pgSaludo').textContent = 'Bienvenido, Teniente Cuarto';
+
+    cargarCuartel();
 
     const hoy = new Date();
     const meses = [0, 1].map((n) => new Date(hoy.getFullYear(), hoy.getMonth() + n, 1));
@@ -102,6 +117,46 @@
         tarjeta.innerHTML = `<span class="pg-mes-tit">${nombre}</span><span>${detalle}</span><span class="pg-mes-ir">Abrir →</span>`;
     }
 })();
+
+async function cargarCuartel() {
+    const $ = (id) => document.getElementById(id);
+    const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const mostrar = (d) => {
+        $('pgCuartelEstado').textContent = d.configurado
+            ? `Fijada el ${new Date(d.actualizado_en).toLocaleString('es-CL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}, con un radio de ${d.radio_metros} m.`
+            : 'Todavía no está fijada: mientras tanto los voluntarios no pueden marcar desde su celular.';
+        if (d.radio_metros) $('pgCuartelRadio').value = d.radio_metros;
+    };
+    const msg = (texto, clase = '') => { $('pgCuartelMsg').textContent = texto; $('pgCuartelMsg').className = `pg-msg ${clase}`; };
+    try {
+        const r = await fetch('/api/rol-guardias/cuartel/', { credentials: 'include' });
+        if (!r.ok) return;
+        mostrar(await r.json());
+        $('pgCuartel').hidden = false;
+    } catch { return; }
+    $('pgCuartelFijar').addEventListener('click', () => {
+        if (!navigator.geolocation) { msg('Este navegador no permite saber la ubicación', 'is-error'); return; }
+        if (!confirm('¿Estás en el cuartel ahora? La ubicación de este equipo quedará como la del cuartel.')) return;
+        msg('Buscando la ubicación…');
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+            try {
+                const r = await fetch('/api/rol-guardias/cuartel/', {
+                    method: 'PUT', credentials: 'include',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                    body: JSON.stringify({
+                        latitud: pos.coords.latitude, longitud: pos.coords.longitude, precision: pos.coords.accuracy,
+                        radio_metros: Number($('pgCuartelRadio').value),
+                    }),
+                });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(d.error || 'No se pudo guardar');
+                mostrar(d);
+                msg(`Listo, ubicación guardada (precisión ±${Math.round(pos.coords.accuracy)} m).`, 'is-ok');
+            } catch (err) { msg(err.message, 'is-error'); }
+        }, (e) => msg(e.code === 1 ? 'Permite la ubicación en el navegador y vuelve a intentar' : 'No se pudo obtener la ubicación. Activa el GPS', 'is-error'),
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    });
+}
 </script>
 </body>
 </html>

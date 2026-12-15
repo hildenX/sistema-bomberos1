@@ -8,9 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=6">
+    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=7">
 </head>
 <body>
+    {% csrf_token %}
     <div id="portalPanel" class="pv">
         <header class="pv-perfil">
             <div class="pv-portada"><p class="pv-marca">Portal del Voluntario · Sexta Compañía</p></div>
@@ -62,6 +63,7 @@
         <div class="pv-vista" id="vista-guardias" hidden>
             <section class="pv-panel pv-rol">
                 <h2>Mi rol de guardias</h2>
+                <div id="pvRolAviso" class="pv-msg" role="status"></div>
                 <div id="pvRol"><div class="pv-vacio">Cargando…</div></div>
             </section>
             <div class="pv-grid">
@@ -211,6 +213,6 @@
         }
     }
     </script>
-    <script src="{% static 'js/portal-voluntario.js' %}?v=11"></script>
+    <script src="{% static 'js/portal-voluntario.js' %}?v=12"></script>
 </body>
 </html>
