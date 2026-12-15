@@ -1,0 +1,106 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Guardias - Sistema Bomberos</title>
+    <script>
+        if (!localStorage.getItem('currentUser')) window.location.replace('/');
+    </script>
+    <link rel="stylesheet" href="{% static 'css/sidebar.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=3">
+</head>
+<body class="pg">
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <img src="{% static 'img/logobomba.png' %}" class="sidebar-logo-img" alt="Logo Bomberos">
+        <div class="sidebar-title">
+            <h1>Proyecto SEIS</h1>
+            <span>Sistema Bomberos</span>
+        </div>
+    </div>
+    <div class="sidebar-user">
+        <div class="sidebar-user-role" id="sidebarUserRole">-</div>
+        <div class="sidebar-user-name" id="sidebarUserName">-</div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer">
+        <button class="sidebar-logout" onclick="logout()">
+            <span>&#8594;</span>
+            <span>Cerrar Sesión</span>
+        </button>
+    </div>
+</aside>
+<button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰ Menú</button>
+
+<div class="main-content-with-sidebar">
+    <main class="pg-main">
+        <header class="pg-cabecera">
+            <img src="{% static 'img/logobomba.png' %}" alt="">
+            <div>
+                <p class="pg-marca">Sexta Compañía · Puerto Montt</p>
+                <h1 id="pgSaludo">Panel de Guardias</h1>
+                <p class="pg-sub">Desde aquí armas el rol de guardias de cada mes.</p>
+            </div>
+        </header>
+
+        <div class="pg-meses" id="pgMeses" aria-live="polite"></div>
+
+        <section class="pg-panel">
+            <h2>Cómo se llena</h2>
+            <ol>
+                <li>Abre el mes en <b>Rol de Guardias</b>.</li>
+                <li>Sube el Excel con <b>Subir Excel</b>, o escribe el nombre o la clave en cada casilla. Se guarda solo.</li>
+                <li>Corrige lo que salga en <span class="rg-marca is-desconocido">naranjo</span>: no se reconoce entre los voluntarios activos.</li>
+                <li>Revisa lo que salga en <span class="rg-marca is-repetido">rojo</span>: la misma persona dos veces en un turno.</li>
+                <li>Cuando esté listo, usa <b>Imprimir</b>.</li>
+            </ol>
+        </section>
+    </main>
+</div>
+
+<script src="{% static 'js/auth_django.js' %}?v=4"></script>
+<script src="{% static 'js/sidebar-django.js' %}?v=38.4"></script>
+<script>
+(async () => {
+    if (!(await checkAuth())) { window.location.replace('/'); return; }
+    const rol = window.currentUser.role;
+    if (rol === 'Teniente Cuarto') document.getElementById('pgSaludo').textContent = 'Bienvenido, Teniente Cuarto';
+
+    const hoy = new Date();
+    const meses = [0, 1].map((n) => new Date(hoy.getFullYear(), hoy.getMonth() + n, 1));
+    const caja = document.getElementById('pgMeses');
+    for (const inicio of meses) {
+        const anio = inicio.getFullYear();
+        const mes = inicio.getMonth() + 1;
+        const clave = `${anio}-${String(mes).padStart(2, '0')}`;
+        const nombre = inicio.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' }).replace(/^./, (l) => l.toUpperCase());
+        const tarjeta = document.createElement('a');
+        tarjeta.className = 'pg-mes';
+        tarjeta.href = `/rol-guardias.html#${clave}`;
+        caja.append(tarjeta);
+        let detalle;
+        try {
+            const r = await fetch(`/api/rol-guardias/?anio=${anio}&mes=${mes}`, { credentials: 'include' });
+            if (!r.ok) throw new Error();
+            const { casillas } = await r.json();
+            // Un turno está cubierto si tiene a cargo y conductor
+            const dias = new Date(anio, mes, 0).getDate();
+            let turnos = 0;
+            for (let d = 1; d <= dias; d++) turnos += [0, 6].includes(new Date(anio, mes - 1, d).getDay()) ? 2 : 1;
+            const conJefe = new Set(casillas.filter((c) => c.rol === 'a_cargo').map((c) => `${c.fecha}${c.turno}`));
+            const cubiertos = casillas.filter((c) => c.rol === 'conductor' && conJefe.has(`${c.fecha}${c.turno}`)).length;
+            const dudas = casillas.filter((c) => !c.voluntario_id && !c.cargo).length;
+            detalle = casillas.length
+                ? `<b>${cubiertos} de ${turnos}</b> turnos con a cargo y conductor${dudas ? ` · <span class="pg-ojo">${dudas} sin reconocer</span>` : ''}`
+                : 'Todavía sin llenar';
+        } catch {
+            detalle = 'No se pudo cargar el resumen';
+        }
+        tarjeta.innerHTML = `<span class="pg-mes-tit">${nombre}</span><span>${detalle}</span><span class="pg-mes-ir">Abrir →</span>`;
+    }
+})();
+</script>
+</body>
+</html>

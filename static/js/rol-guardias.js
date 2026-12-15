@@ -128,9 +128,9 @@
             $('rgTitulo').textContent = `GUARDIAS ${nombreMes.toUpperCase()} ${anio}`;
             $('rgVoluntarios').replaceChildren(...datos.voluntarios.map((v) => new Option(v.clave ? `Clave ${v.clave}` : '', v.etiqueta)));
             $('rgSubir').hidden = $('rgAyuda').hidden = !datos.puede_editar;
-            // La cuenta del Teniente Cuarto no tiene más sistema al que volver
-            $('rgVolver').hidden = datos.solo_guardias;
-            $('rgCuenta').hidden = !datos.solo_guardias;
+            // La cuenta del Teniente Cuarto vuelve a su panel
+            $('rgVolver').href = datos.solo_guardias ? '/panel-guardias.html' : '/sistema.html';
+            $('rgVolver').hidden = false;
             dibujar(anio, mes, datos.casillas, datos.puede_editar);
             window.history.replaceState(null, '', `#${$('rgMes').value}`);
             estado('');
@@ -204,33 +204,6 @@
             estado(`${datos.total} casillas cargadas${dudas ? `, ${dudas} sin reconocer (en naranjo)` : ''}`);
         } catch (err) {
             estado(err.message, true);
-        }
-    });
-
-    $('rgSalir').addEventListener('click', async () => {
-        await Promise.allSettled([...pendientes]);
-        await fetch('/api/auth/logout/', { method: 'POST' }).catch(() => {});
-        localStorage.removeItem('currentUser');
-        window.location.href = '/';
-    });
-
-    $('rgAbrirClave').addEventListener('click', () => { $('rgFormClave').reset(); $('rgClaveError').textContent = ''; $('rgClave').showModal(); });
-    $('rgCerrarClave').addEventListener('click', () => $('rgClave').close());
-    $('rgFormClave').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const { actual, nueva, repetida } = e.target.elements;
-        if (nueva.value !== repetida.value) { $('rgClaveError').textContent = 'La nueva contraseña y su repetición no coinciden'; return; }
-        try {
-            await pedir('/api/auth/change-own-password/', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ current_password: actual.value, new_password: nueva.value }),
-            });
-            // El token de seguridad cambia con la contraseña: hay que recargar la página
-            alert('Tu contraseña se cambió correctamente.');
-            window.location.reload();
-        } catch (err) {
-            $('rgClaveError').textContent = err.message;
         }
     });
 
