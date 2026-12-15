@@ -2,6 +2,7 @@ import json
 from django.test import TestCase, Client
 from .models import Voluntario, Cargo, Sancion, ItemInventario
 from datetime import date, timedelta
+from django.utils import timezone
 from decimal import Decimal
 
 class VoluntarioModelTest(TestCase):
@@ -1338,6 +1339,63 @@ class RolGuardiasTest(TestCase):
         self.assertEqual(self.client.get('/api/portal/rol-guardias/?anio=2027&mes=13').status_code, 400)
         self._entrar('Teniente Cuarto 2')
         self.assertEqual(self.client.get('/api/portal/rol-guardias/').status_code, 403)
+
+    def test_horario_de_cada_turno(self):
+        from datetime import datetime as dt
+        from voluntarios.rol_guardias_views import ventana_turno
+        casos = [  # sábado diurna, viernes y sábado nocturna (fin de semana), domingo y jueves nocturna (semanal)
+            (date(2027, 1, 9), 'diurna', dt(2027, 1, 9, 14), dt(2027, 1, 9, 21)),
+            (date(2027, 1, 8), 'nocturna', dt(2027, 1, 8, 21), dt(2027, 1, 9, 14)),
+            (date(2027, 1, 9), 'nocturna', dt(2027, 1, 9, 21), dt(2027, 1, 10, 14)),
+            (date(2027, 1, 10), 'nocturna', dt(2027, 1, 10, 22), dt(2027, 1, 11, 8)),
+            (date(2027, 1, 7), 'nocturna', dt(2027, 1, 7, 22), dt(2027, 1, 8, 8)),
+        ]
+        for fecha, turno, desde, hasta in casos:
+            inicio, fin = ventana_turno(fecha, turno)
+            self.assertEqual((timezone.localtime(inicio).replace(tzinfo=None), timezone.localtime(fin).replace(tzinfo=None)), (desde, hasta), (fecha, turno))
+
+    def test_voluntario_marca_desde_el_cuartel(self):
+        from unittest import mock
+        from voluntarios.rol_guardias_views import distancia_metros
+        cuartel = (-41.4700, -72.9400)
+        self.assertEqual(distancia_metros(*cuartel, *cuartel), 0)
+        self.assertTrue(100 < distancia_metros(*cuartel, -41.4712, -72.9400) < 150)
+        # El teniente fija el cuartel
+        poner = lambda **d: self.client.put('/api/rol-guardias/cuartel/', json.dumps(d), content_type='application/json')
+        self.assertEqual(poner(latitud=cuartel[0], longitud=cuartel[1], precision=500).status_code, 400)
+        self.assertEqual(poner(latitud=cuartel[0], longitud=cuartel[1], precision=20, radio_metros=5).status_code, 400)
+        self.assertEqual(poner(latitud=95, longitud=cuartel[1], precision=20).status_code, 400)
+        self.assertTrue(poner(latitud=cuartel[0], longitud=cuartel[1], precision=20, radio_metros=100).json()['configurado'])
+        self._guardar('Carmen Prueba', fecha='2027-01-09', turno='diurna')
+        self._guardar('Bruno Ejemplo', fecha='2027-01-09', turno='diurna', posicion=1)
+        self.client.force_login(self.vol[1].portal_profile.user)
+
+        def marcar(ahora, lat=cuartel[0], precision=15, posicion=0):
+            datos = {'fecha': '2027-01-09', 'turno': 'diurna', 'rol': 'voluntario', 'posicion': posicion,
+                     'latitud': lat, 'longitud': cuartel[1], 'precision': precision}
+            with mock.patch('voluntarios.rol_guardias_views._ahora', return_value=timezone.make_aware(ahora)):
+                return self.client.post('/api/portal/rol-guardias/marcar/', json.dumps(datos), content_type='application/json')
+        from datetime import datetime as dt
+        self.assertIn('todavía no empieza', marcar(dt(2027, 1, 9, 13, 0)).json()['error'])
+        self.assertIn('ya terminó', marcar(dt(2027, 1, 9, 21, 5)).json()['error'])
+        self.assertIn('m del cuartel', marcar(dt(2027, 1, 9, 15), lat=-41.4712).json()['error'])
+        self.assertIn('poco precisa', marcar(dt(2027, 1, 9, 15), precision=400).json()['error'])
+        self.assertEqual(marcar(dt(2027, 1, 9, 15), posicion=1).status_code, 404)  # la casilla es de otro
+        casilla = marcar(dt(2027, 1, 9, 13, 40), lat=-41.4705).json()['casilla']
+        self.assertEqual((casilla['asistencia'], casilla['autoregistro_distancia'] > 0), ('', True))
+        self.assertIn('ya está marcada', marcar(dt(2027, 1, 9, 15)).json()['error'])
+        with mock.patch('voluntarios.rol_guardias_views._ahora', return_value=timezone.make_aware(dt(2027, 1, 9, 16))):
+            guardia = self.client.get('/api/portal/rol-guardias/?anio=2027&mes=1').json()['guardias'][0]
+        self.assertEqual((guardia['puede_marcar'], guardia['horario']), (False, '14:00 a 21:00'))
+        # El teniente confirma: queda "asistió" y se conserva lo que marcó el voluntario
+        self.client.force_login(User.objects.get(username='guardias_Teniente Cuarto'))
+        with mock.patch('django.utils.timezone.localdate', return_value=date(2027, 1, 10)):
+            casilla = self._marcar('asistio', fecha='2027-01-09').json()['casilla']
+        self.assertEqual((casilla['asistencia'], casilla['autoregistro_en'] is not None), ('asistio', True))
+        self._guardar('Bruno Ejemplo', fecha='2027-01-09', turno='diurna')
+        casilla = self.client.get('/api/rol-guardias/?anio=2027&mes=1').json()['casillas'][0]
+        self.assertEqual((casilla['asistencia'], casilla['autoregistro_en']), ('', None))
+        self.assertEqual(self.client.post('/api/portal/rol-guardias/marcar/', '{}', content_type='application/json').status_code, 403)
 
     def test_reconoce_claves_de_cargo(self):
         self.assertEqual(self._guardar('603').json()['casilla']['cargo'], 'Teniente Tercero')

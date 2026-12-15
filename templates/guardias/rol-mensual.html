@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rol de Guardias - Sistema Bomberos</title>
-    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=10">
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=11">
 </head>
 <body>
 {% csrf_token %}
@@ -43,6 +43,8 @@
     <span class="rg-marca is-a-reemplazo">Morado</span>: dejó reemplazo.
     <span class="rg-marca is-a-recupera">Amarillo</span>: recuperará otro día.
     <span class="rg-marca is-a-falto">Rojo</span>: no asistió.
+    <span class="rg-marca is-a-porconfirmar">Verde claro</span>: el voluntario marcó desde su celular en el cuartel; falta que lo confirmes.
+    <b id="rgPorConfirmar"></b>
     La suma de asistencia está abajo de la hoja.
 </p>
 
@@ -82,6 +84,7 @@
     <form id="rgDlgForm">
         <h2 id="rgDlgTitulo"></h2>
         <p class="rg-dlg-sub" id="rgDlgSub"></p>
+        <p class="rg-dlg-auto" id="rgDlgAuto"></p>
         <div class="rg-dlg-opciones">
             <button class="rg-op is-a-asistio" value="asistio">✓ Asistió</button>
             <button class="rg-op is-a-reemplazo" value="abrir-reemplazo">⇄ Dejó reemplazo</button>
@@ -121,6 +124,6 @@
     </div>
 </template>
 
-<script src="{% static 'js/rol-guardias.js' %}?v=10"></script>
+<script src="{% static 'js/rol-guardias.js' %}?v=11"></script>
 </body>
 </html>
