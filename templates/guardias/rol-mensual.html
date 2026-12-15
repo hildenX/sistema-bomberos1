@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rol de Guardias - Sistema Bomberos</title>
-    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=9">
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=10">
 </head>
 <body>
 {% csrf_token %}
@@ -15,6 +15,10 @@
         <button class="rg-btn" type="button" id="rgAnterior" aria-label="Mes anterior">‹</button>
         <input type="month" id="rgMes" aria-label="Mes">
         <button class="rg-btn" type="button" id="rgSiguiente" aria-label="Mes siguiente">›</button>
+    </div>
+    <div class="rg-tabs">
+        <button class="rg-tab" type="button" id="rgTabRol" aria-pressed="true">Armar rol</button>
+        <button class="rg-tab" type="button" id="rgTabAsis" aria-pressed="false">Asistencia</button>
     </div>
     <p class="rg-estado" id="rgEstado" role="status"></p>
     <a class="rg-btn" id="rgCuotas" href="/cuotas-guardias.html">Cuotas</a>
@@ -31,6 +35,15 @@
     <span class="rg-marca is-sobre-cuota">Celeste</span>: ya tenía completa su cuota del mes.
     Encabezados: <span class="rg-marca rg-t-diurna">diurna</span> y <span class="rg-marca rg-t-nocturna">nocturna</span> de fin de semana (viernes noche a domingo día), que son las que cuentan para las cuotas;
     <span class="rg-marca rg-t-semanal">semanal</span>, de domingo noche a viernes mañana. El resumen de cuotas está abajo de la hoja.
+</p>
+
+<p class="rg-ayuda" id="rgAyudaAsis" hidden>
+    <span id="rgAyudaAsisEditar">Haz clic en un nombre para marcar qué pasó en su guardia.</span>
+    <span class="rg-marca is-a-asistio">Verde</span>: asistió.
+    <span class="rg-marca is-a-reemplazo">Morado</span>: dejó reemplazo.
+    <span class="rg-marca is-a-recupera">Amarillo</span>: recuperará otro día.
+    <span class="rg-marca is-a-falto">Rojo</span>: no asistió.
+    La suma de asistencia está abajo de la hoja.
 </p>
 
 <main class="rg-scroll">
@@ -51,9 +64,47 @@
         <p class="rg-resumen-nota">Guardias de fin de semana (viernes noche, sábado día y noche, domingo día) asignadas en el mes / cuota. <span class="rg-marca is-falta">Faltan</span> <span class="rg-marca is-sobra">Sobran</span></p>
         <div class="rg-grupos" id="rgGrupos"></div>
     </section>
+    <section class="rg-hoja rg-resumen" id="rgAsisResumen" hidden>
+        <h2>ASISTENCIA DEL MES</h2>
+        <p class="rg-resumen-nota">Todas las guardias del mes, también las semanales.</p>
+        <div class="rg-grupos">
+            <table>
+                <thead><tr><th>Nombre</th><th>Asistió</th><th>Dejó reemplazo</th><th>Recuperará</th><th>No asistió</th><th>Hizo reemplazo</th></tr></thead>
+                <tbody id="rgAsisCuerpo"></tbody>
+            </table>
+        </div>
+    </section>
 </main>
 
 <datalist id="rgVoluntarios"></datalist>
+
+<dialog class="rg-dialogo" id="rgDialogo" aria-labelledby="rgDlgTitulo">
+    <form id="rgDlgForm">
+        <h2 id="rgDlgTitulo"></h2>
+        <p class="rg-dlg-sub" id="rgDlgSub"></p>
+        <div class="rg-dlg-opciones">
+            <button class="rg-op is-a-asistio" value="asistio">✓ Asistió</button>
+            <button class="rg-op is-a-reemplazo" value="abrir-reemplazo">⇄ Dejó reemplazo</button>
+            <button class="rg-op is-a-recupera" value="abrir-recupera">↻ Recuperará otro día</button>
+            <button class="rg-op is-a-falto" value="falto">✗ No asistió</button>
+        </div>
+        <div class="rg-dlg-extra" id="rgDlgReemplazo" hidden>
+            <label for="rgDlgNombre">¿Quién lo reemplazó?</label>
+            <div><input id="rgDlgNombre" list="rgVoluntarios" maxlength="120" autocomplete="off" placeholder="Nombre o clave">
+            <button class="rg-btn is-pri" value="reemplazo">Guardar</button></div>
+        </div>
+        <div class="rg-dlg-extra" id="rgDlgRecupera" hidden>
+            <label for="rgDlgFecha">¿Qué día recuperará?</label>
+            <div><input id="rgDlgFecha" type="date">
+            <button class="rg-btn is-pri" value="recupera">Guardar</button></div>
+        </div>
+        <p class="rg-dlg-error" id="rgDlgError" role="alert"></p>
+        <footer>
+            <button class="rg-btn" value="quitar">Quitar marca</button>
+            <button class="rg-btn" value="cancelar">Cerrar</button>
+        </footer>
+    </form>
+</dialog>
 
 <template id="rgLeyenda">
     <div class="rg-leyenda">
@@ -70,6 +121,6 @@
     </div>
 </template>
 
-<script src="{% static 'js/rol-guardias.js' %}?v=9"></script>
+<script src="{% static 'js/rol-guardias.js' %}?v=10"></script>
 </body>
 </html>

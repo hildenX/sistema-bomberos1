@@ -46,6 +46,40 @@ body { margin: 0; background: #131315; color: #f0f0f0; font-family: 'Inter', -ap
 .is-falta { background: #ffd9a0; }
 .is-sobra { background: #c9dcff; }
 .is-sobre-cuota { background: #c9dcff !important; }
+
+/* Pestaña Asistencia: solo se ven las marcas de lo que pasó */
+.rg-tabs { display: flex; padding: 3px; border: 1px solid #3d3d44; border-radius: 8px; background: #242428; }
+.rg-tab { min-height: 34px; padding: 6px 14px; border: 0; border-radius: 6px; background: transparent; color: #b5b5bd; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.rg-tab[aria-pressed="true"] { background: #f0f0f0; color: #111; }
+.rg-tab:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.modo-asistencia .rg-casilla input { cursor: pointer; }
+.modo-asistencia .rg-casilla input:not(.is-a-asistio):not(.is-a-reemplazo):not(.is-a-recupera):not(.is-a-falto) { background: transparent !important; }
+.modo-asistencia .rg-casilla input:focus { background: inherit; }
+.is-a-asistio, .is-a-reemplazo, .is-a-recupera, .is-a-falto { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.modo-asistencia .is-a-asistio { background: #9fe0a0 !important; color: #000 !important; }
+.modo-asistencia .is-a-reemplazo { background: #d6b8f5 !important; color: #000 !important; }
+.modo-asistencia .is-a-recupera { background: #ffe58a !important; color: #000 !important; }
+.modo-asistencia .is-a-falto { background: #ff9d92 !important; color: #000 !important; }
+.is-cumplio { background: #9fe0a0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rg-grupos th.rg-sub { padding: 1px 8px; font-size: .75rem; font-weight: 600; }
+
+.rg-dialogo { width: min(440px, calc(100vw - 32px)); padding: 0; border: 1px solid #3d3d44; border-radius: 10px; background: #1d1d20; color: #f0f0f0; }
+.rg-dialogo::backdrop { background: rgba(0,0,0,.6); }
+.rg-dialogo form { display: grid; gap: 12px; padding: 20px; }
+.rg-dialogo h2 { margin: 0; font-size: 1.25rem; }
+.rg-dlg-sub { margin: -6px 0 0; color: #b5b5bd; font-size: .9rem; }
+.rg-dlg-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rg-op { min-height: 46px; padding: 8px; border: 0; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+.rg-op:hover { filter: brightness(1.08); }
+.rg-op:focus-visible, .rg-dialogo input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.rg-dlg-extra { display: grid; gap: 6px; }
+.rg-dlg-extra[hidden] { display: none; }
+.rg-dlg-extra label { font-size: .9rem; font-weight: 600; }
+.rg-dlg-extra div { display: flex; gap: 8px; }
+.rg-dlg-extra input { flex: 1; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid #3d3d44; border-radius: 6px; background: #242428; color: #f0f0f0; font: inherit; color-scheme: dark; }
+.rg-dlg-error { margin: 0; color: #ff8a7a; font-weight: 600; }
+.rg-dlg-error:empty { display: none; }
+.rg-dialogo footer { display: flex; justify-content: space-between; gap: 8px; }
 .rg-estado.is-aviso { color: #ffd84d; font-weight: 600; }
 
 /* Resumen de cuotas bajo la hoja */
@@ -76,6 +110,7 @@ body { margin: 0; background: #131315; color: #f0f0f0; font-family: 'Inter', -ap
   .is-desconocido, .is-repetido, .is-sobre-cuota { background: transparent !important; }
   /* El resumen va en una hoja aparte para que el calendario siga cabiendo en una */
   .rg-resumen { break-before: page; zoom: .8; width: auto; margin: 0; }
+  #rgAsisResumen { break-before: auto; margin-top: 16px; }
   .rg-grupos td.is-falta, .rg-grupos td.is-sobra, .rg-marca { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 

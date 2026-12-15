@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=6">
 </head>
 <body>
     <div id="portalPanel" class="pv">
@@ -48,6 +48,7 @@
                     <div id="pvActividad"><div class="pv-vacio">Cargando…</div></div>
                 </section>
                 <aside class="pv-col pv-lado">
+                    <section class="pv-panel" id="pvMiniRol"></section>
                     <section class="pv-panel" id="pvMiniFinanzas"></section>
                     <section class="pv-panel" id="pvMiniAsistencia"></section>
                     <section class="pv-panel">
@@ -59,6 +60,10 @@
         </div>
 
         <div class="pv-vista" id="vista-guardias" hidden>
+            <section class="pv-panel pv-rol">
+                <h2>Mi rol de guardias</h2>
+                <div id="pvRol"><div class="pv-vacio">Cargando…</div></div>
+            </section>
             <div class="pv-grid">
                 <section class="pv-panel">
                     <h2>Registrar guardia</h2>
@@ -206,6 +211,6 @@
         }
     }
     </script>
-    <script src="{% static 'js/portal-voluntario.js' %}?v=10"></script>
+    <script src="{% static 'js/portal-voluntario.js' %}?v=11"></script>
 </body>
 </html>

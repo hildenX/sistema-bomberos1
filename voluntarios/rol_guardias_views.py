@@ -10,6 +10,7 @@ from datetime import date, datetime
 
 from django.db import transaction
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
@@ -25,6 +26,15 @@ MAX_EXCEL = 5 * 1024 * 1024
 MAX_CUOTA = 31
 MAX_TEXTO = CasillaRolGuardia._meta.get_field('texto').max_length
 RE_CASILLA = re.compile(r'\s*(A\s+CARGO|CONDUCTOR|VOLUNTARIO)\b\s*[:;]?\s*(.*)', re.IGNORECASE | re.DOTALL)
+
+
+ASISTENCIA_VACIA = {'asistencia': '', 'reemplazo_texto': '', 'reemplazo': None, 'recupera_fecha': None}
+
+
+def cuenta_para_cuota(fecha, turno):
+    """Fin de semana: viernes noche, sábado día y noche, domingo día. El resto es turno semanal."""
+    dia = fecha.weekday()
+    return (dia == 4 and turno == 'nocturna') or dia == 5 or (dia == 6 and turno == 'diurna')
 
 
 def _error(mensaje, status=400):
@@ -98,6 +108,10 @@ def _serializar(casilla):
         'texto': casilla.texto,
         'voluntario_id': casilla.voluntario_id,
         'cargo': CLAVES_CARGO.get(casilla.texto, ''),
+        'asistencia': casilla.asistencia,
+        'reemplazo_texto': casilla.reemplazo_texto,
+        'reemplazo_id': casilla.reemplazo_id,
+        'recupera_fecha': casilla.recupera_fecha.isoformat() if casilla.recupera_fecha else None,
     }
 
 
@@ -156,8 +170,95 @@ def rol_guardias_casilla_view(request):
     if not texto:
         CasillaRolGuardia.objects.filter(**lugar).delete()
         return JsonResponse({'success': True, 'casilla': None})
-    casilla, _ = CasillaRolGuardia.objects.update_or_create(**lugar, defaults=_datos_casilla(Directorio(), texto))
+    datos = _datos_casilla(Directorio(), texto)
+    anterior = CasillaRolGuardia.objects.filter(**lugar).first()
+    if anterior and (anterior.voluntario_id != datos['voluntario_id'] or _normalizar(anterior.texto) != _normalizar(datos['texto'])):
+        datos.update(ASISTENCIA_VACIA)  # lo marcado era de otra persona
+    casilla, _ = CasillaRolGuardia.objects.update_or_create(**lugar, defaults=datos)
     return JsonResponse({'success': True, 'casilla': _serializar(casilla)})
+
+
+@require_http_methods(["PUT"])
+def rol_guardias_asistencia_view(request):
+    """Marca qué pasó en una guardia: asistió, dejó reemplazo (a quién), recuperará otro día o no asistió."""
+    autorizado, respuesta = autorizar_request(request, 'guardias', 'edit')
+    if not autorizado:
+        return respuesta
+    try:
+        data = json.loads(request.body)
+        lugar = {'fecha': date.fromisoformat(data['fecha']), 'turno': data['turno'], 'rol': data['rol'],
+                 'posicion': data['posicion']}
+        asistencia = data.get('asistencia') or ''
+        reemplazo = ' '.join(str(data.get('reemplazo') or '').split())
+        recupera = date.fromisoformat(data['recupera_fecha']) if data.get('recupera_fecha') else None
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return _error('Datos inválidos')
+    if asistencia not in dict(CasillaRolGuardia.ASISTENCIA_CHOICES):
+        return _error('Marca inválida')
+    casilla = CasillaRolGuardia.objects.filter(**lugar).first() if type(lugar['posicion']) is int else None
+    if not casilla:
+        return _error('Esa casilla está vacía', 404)
+
+    cambios = dict(ASISTENCIA_VACIA, asistencia=asistencia)
+    if asistencia in ('asistio', 'falto') and casilla.fecha > timezone.localdate():
+        return _error('Esa guardia todavía no ocurre')
+    if asistencia == 'reemplazo':
+        if not reemplazo:
+            return _error('Escribe quién lo reemplazó')
+        if len(reemplazo) > MAX_TEXTO:
+            return _error(f'El nombre no puede pasar de {MAX_TEXTO} caracteres')
+        datos = _datos_casilla(Directorio(), reemplazo)
+        if casilla.voluntario_id and datos['voluntario_id'] == casilla.voluntario_id:
+            return _error('El reemplazo tiene que ser otra persona')
+        cambios.update(reemplazo_texto=datos['texto'], reemplazo_id=datos['voluntario_id'])
+        del cambios['reemplazo']
+    if asistencia == 'recupera':
+        if not recupera:
+            return _error('Indica qué día recuperará')
+        if recupera <= casilla.fecha:
+            return _error('El día que recupera tiene que ser después de la guardia')
+        cambios['recupera_fecha'] = recupera
+    for campo, valor in cambios.items():
+        setattr(casilla, campo, valor)
+    casilla.save()
+    return JsonResponse({'success': True, 'casilla': _serializar(casilla)})
+
+
+@require_http_methods(["GET"])
+def portal_rol_guardias_view(request):
+    """GET /api/portal/rol-guardias/?anio=&mes=: las guardias del rol del voluntario del portal."""
+    from .portal_views import _require_portal_user
+
+    profile, error = _require_portal_user(request)
+    if error:
+        return error
+    hoy = timezone.localdate()
+    try:
+        inicio = date(int(request.GET.get('anio') or hoy.year), int(request.GET.get('mes') or hoy.month), 1)
+    except (ValueError, OverflowError):
+        return _error('Mes inválido')
+    voluntario = profile.voluntario
+    del_mes = CasillaRolGuardia.objects.filter(fecha__year=inicio.year, fecha__month=inicio.month)
+
+    def detalle(c):
+        return {**_serializar(c), 'fin_de_semana': cuenta_para_cuota(c.fecha, c.turno)}
+
+    mias = [detalle(c) for c in del_mes.filter(voluntario=voluntario)]
+    reemplazos = [{**detalle(c), 'titular': c.texto} for c in del_mes.filter(reemplazo=voluntario)]
+    cuota = CuotaGuardia.objects.filter(voluntario=voluntario).values_list('cantidad', flat=True).first()
+    # Un mismo turno cuenta una vez aunque esté anotado dos veces
+    fin_de_semana = {(g['fecha'], g['turno']) for g in mias if g['fin_de_semana']}
+    cumplidas = {(g['fecha'], g['turno']) for g in mias if g['fin_de_semana'] and g['asistencia'] in ('asistio', 'reemplazo')}
+    return JsonResponse({
+        'success': True,
+        'anio': inicio.year,
+        'mes': inicio.month,
+        'cuota': cuota,
+        'fin_de_semana': len(fin_de_semana),
+        'cumplidas': len(cumplidas),
+        'guardias': mias,
+        'reemplazos': reemplazos,
+    })
 
 
 def _anios_servicio(voluntario):

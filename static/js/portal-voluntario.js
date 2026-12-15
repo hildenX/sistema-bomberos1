@@ -437,6 +437,85 @@
         ].filter(([, v]) => v).map(([n, v]) => `<div><dt>${n}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
     }
 
+    // ==================== ROL DE GUARDIAS ====================
+    let rolCache = null;  // [mes actual, mes siguiente]
+    const TURNO_ROL = (g) => (!g.fin_de_semana ? 'Semanal' : g.turno === 'diurna' ? 'Diurna' : 'Nocturna');
+    const ROL_ROL = { a_cargo: 'A cargo', conductor: 'Conductor', voluntario: 'Voluntario' };
+    const nombreMes = (d) => new Date(d.anio, d.mes - 1, 1).toLocaleDateString('es-CL', { month: 'long' });
+
+    function pillAsistencia(g) {
+        if (g.asistencia === 'asistio') return '<span class="pv-pill is-aprobada">Asististe</span>';
+        if (g.asistencia === 'reemplazo') return `<span class="pv-pill is-observada">Te reemplazó ${escapeHtml(g.reemplazo_texto)}</span>`;
+        if (g.asistencia === 'recupera') return `<span class="pv-pill is-pendiente">Recuperas el ${escapeHtml(fechaCorta(g.recupera_fecha))}</span>`;
+        if (g.asistencia === 'falto') return '<span class="pv-pill is-rechazada">No asististe</span>';
+        return '';
+    }
+
+    function renderRol() {
+        const cont = document.getElementById('pvRol');
+        if (!rolCache) {
+            cont.innerHTML = '<div class="pv-vacio">No se pudo cargar el rol de guardias.</div>';
+            return;
+        }
+        const meses = rolCache.filter((d) => d.guardias.length || d.reemplazos.length);
+        if (!meses.length) {
+            cont.innerHTML = '<div class="pv-vacio">Todavía no apareces en el rol de guardias de este mes ni del próximo.</div>';
+            return;
+        }
+        cont.innerHTML = meses.map((d) => {
+            const items = [
+                ...d.guardias.map((g) => ({ g, titulo: `${TURNO_ROL(g)} · ${ROL_ROL[g.rol]}`, pill: pillAsistencia(g) })),
+                ...d.reemplazos.map((g) => ({ g, titulo: `${TURNO_ROL(g)} · reemplazas a ${g.titular}`, pill: '<span class="pv-pill is-aprobada">Reemplazo</span>' })),
+            ].sort((a, b) => (a.g.fecha + a.g.turno).localeCompare(b.g.fecha + b.g.turno));
+            const cuota = d.cuota != null ? ` · tu cuota es ${d.cuota}` : '';
+            return `
+                <h3 class="pv-rol-mes">${capital(nombreMes(d))} ${d.anio}<span>${d.fin_de_semana} de fin de semana${cuota}</span></h3>
+                ${items.map((i) => `
+                    <article class="pv-post">
+                        <div>
+                            <b>${escapeHtml(capital(new Date(`${i.g.fecha}T12:00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })))}</b>
+                            <p>${escapeHtml(i.titulo)}</p>
+                        </div>
+                        ${i.pill}
+                    </article>`).join('')}`;
+        }).join('');
+    }
+
+    function renderMiniRol() {
+        const caja = document.getElementById('pvMiniRol');
+        const d = rolCache && rolCache[0];
+        if (!d) {
+            caja.innerHTML = '<h2>Mis guardias del mes</h2><div class="pv-asis-total"><span>No disponible por ahora</span></div>';
+            return;
+        }
+        const ahora = new Date();
+        const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+        const proxima = rolCache.flatMap((m) => [...m.guardias, ...m.reemplazos]).filter((g) => g.fecha >= hoy)
+            .sort((a, b) => (a.fecha + a.turno).localeCompare(b.fecha + b.turno))[0];
+        const detalle = [`guardia${d.fin_de_semana === 1 ? '' : 's'} de fin de semana en ${nombreMes(d)}`];
+        if (d.cuota != null) detalle.push(`tu cuota es ${d.cuota}`);
+        caja.innerHTML = `
+            <h2>Mis guardias del mes</h2>
+            <div class="pv-asis-total"><b>Cantidad: ${d.fin_de_semana}</b><span>${detalle.join(' · ')}</span></div>
+            ${proxima ? `<p class="pv-rol-prox">Próxima: <b>${escapeHtml(fechaCorta(proxima.fecha))}</b>, ${TURNO_ROL(proxima).toLowerCase()}</p>` : ''}
+            <a class="pv-btn is-sec is-full" href="#guardias">Ver mi rol</a>`;
+    }
+
+    async function loadRol() {
+        const hoy = new Date();
+        const siguiente = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 1);
+        try {
+            rolCache = await Promise.all([
+                request('/api/portal/rol-guardias/'),
+                request(`/api/portal/rol-guardias/?anio=${siguiente.getFullYear()}&mes=${siguiente.getMonth() + 1}`),
+            ]);
+        } catch {
+            rolCache = null;
+        }
+        renderRol();
+        renderMiniRol();
+    }
+
     function renderInicio() {
         if (!dashboardCache) return;
         const total = deudasTotales().total;
@@ -784,7 +863,7 @@
         bindDashboardActions();
         window.addEventListener('hashchange', aplicarTab);
         aplicarTab();
-        await Promise.all([loadAsistencias(), loadDashboard(), loadGuardias()]);
+        await Promise.all([loadAsistencias(), loadDashboard(), loadGuardias(), loadRol()]);
         renderInicio();
         initGuardias();
         document.getElementById('pvAsisAnio').addEventListener('change', (e) => loadAsistencias(e.target.value));

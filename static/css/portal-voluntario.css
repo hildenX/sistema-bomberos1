@@ -219,3 +219,11 @@ select option { background: var(--pv-card); color: var(--pv-ink); }
 .pv-guardia dd { margin: 0 0 10px; overflow-wrap: anywhere; }
 .pv-obs { white-space: pre-line; }
 .pv-guardia-acc { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 14px; }
+
+/* Rol de guardias del voluntario */
+.pv-rol { margin-bottom: 16px; }
+.pv-rol-mes { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; margin: 14px 0 2px; font-size: 1rem; }
+.pv-rol-mes:first-child { margin-top: 0; }
+.pv-rol-mes span { color: var(--pv-soft); font-size: .85rem; font-weight: 500; }
+.pv-rol-prox { margin: -6px 0 14px; color: var(--pv-soft); font-size: .88rem; }
+.pv-rol-prox b { color: inherit; font-weight: 600; }
