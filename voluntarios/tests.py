@@ -1290,6 +1290,55 @@ class RolGuardiasTest(TestCase):
         self._entrar('Tesorero')
         self.assertEqual(self.client.get('/api/rol-guardias/cuotas/').status_code, 403)
 
+    def _marcar(self, asistencia, **extra):
+        datos = {'fecha': '2026-01-03', 'turno': 'diurna', 'rol': 'voluntario', 'posicion': 0, 'asistencia': asistencia, **extra}
+        return self.client.put('/api/rol-guardias/asistencia/', json.dumps(datos), content_type='application/json')
+
+    def test_asistencia_reemplazo_y_recuperacion(self):
+        self.assertEqual(self._marcar('asistio').status_code, 404)  # casilla vacía
+        self._guardar('Carmen Prueba', fecha='2026-01-03', turno='diurna')
+        self.assertEqual(self._marcar('asistio').json()['casilla']['asistencia'], 'asistio')
+        casilla = self._marcar('reemplazo', reemplazo='Bruno Ejemplo').json()['casilla']
+        self.assertEqual((casilla['asistencia'], casilla['reemplazo_id'], casilla['reemplazo_texto']),
+                         ('reemplazo', self.vol[2].id, 'Bruno Ejemplo'))
+        casilla = self._marcar('recupera', recupera_fecha='2026-01-10').json()['casilla']
+        self.assertEqual((casilla['recupera_fecha'], casilla['reemplazo_id']), ('2026-01-10', None))
+        for asistencia, extra in [('otra', {}), ('reemplazo', {}), ('reemplazo', {'reemplazo': 'Carmen Prueba'}),
+                                  ('recupera', {}), ('recupera', {'recupera_fecha': '2026-01-03'}), ('recupera', {'recupera_fecha': 'x'})]:
+            self.assertEqual(self._marcar(asistencia, **extra).status_code, 400, (asistencia, extra))
+        futura = date.today() + timedelta(days=7)
+        self._guardar('Carmen Prueba', fecha=futura.isoformat(), turno='nocturna')
+        self.assertEqual(self._marcar('asistio', fecha=futura.isoformat(), turno='nocturna').status_code, 400)
+        self.assertEqual(self._marcar('reemplazo', fecha=futura.isoformat(), turno='nocturna', reemplazo='604').status_code, 200)
+        # Si cambia la persona de la casilla, lo marcado se borra; si se reescribe igual, se mantiene
+        self._guardar('carmen prueba', fecha='2026-01-03', turno='diurna')
+        self.assertEqual(self.client.get('/api/rol-guardias/?anio=2026&mes=1').json()['casillas'][0]['asistencia'], 'recupera')
+        self._guardar('Bruno Ejemplo', fecha='2026-01-03', turno='diurna')
+        casilla = self.client.get('/api/rol-guardias/?anio=2026&mes=1').json()['casillas'][0]
+        self.assertEqual((casilla['asistencia'], casilla['recupera_fecha']), ('', None))
+        self._entrar('Capitán')
+        self.assertEqual(self._marcar('asistio').status_code, 403)
+
+    def test_portal_muestra_sus_guardias(self):
+        # Viernes 8 noche y sábado 9 día cuentan; jueves 7 noche es semanal
+        for fecha, turno, rol in [('2027-01-07', 'nocturna', 'voluntario'), ('2027-01-08', 'nocturna', 'voluntario'),
+                                  ('2027-01-09', 'diurna', 'conductor')]:
+            self._guardar('Carmen Prueba', fecha=fecha, turno=turno, rol=rol)
+        self._guardar('Bruno Ejemplo', fecha='2027-01-09', turno='diurna', rol='a_cargo')
+        self._cuota(self.vol[1].id, 2)
+        self.client.put('/api/rol-guardias/asistencia/', json.dumps({
+            'fecha': '2027-01-09', 'turno': 'diurna', 'rol': 'a_cargo', 'posicion': 0, 'asistencia': 'reemplazo', 'reemplazo': 'Carmen Prueba',
+        }), content_type='application/json')
+        self.client.force_login(self.vol[1].portal_profile.user)
+        datos = self.client.get('/api/portal/rol-guardias/?anio=2027&mes=1').json()
+        self.assertEqual((datos['cuota'], datos['fin_de_semana'], len(datos['guardias'])), (2, 2, 3))
+        self.assertEqual([g['fin_de_semana'] for g in datos['guardias']], [False, True, True])
+        self.assertEqual([(r['titular'], r['rol']) for r in datos['reemplazos']], [('Bruno Ejemplo', 'a_cargo')])
+        self.assertEqual(self.client.get('/api/portal/rol-guardias/?anio=2027&mes=2').json()['guardias'], [])
+        self.assertEqual(self.client.get('/api/portal/rol-guardias/?anio=2027&mes=13').status_code, 400)
+        self._entrar('Teniente Cuarto 2')
+        self.assertEqual(self.client.get('/api/portal/rol-guardias/').status_code, 403)
+
     def test_reconoce_claves_de_cargo(self):
         self.assertEqual(self._guardar('603').json()['casilla']['cargo'], 'Teniente Tercero')
         self.assertEqual(self._guardar('46').json()['casilla']['cargo'], '')

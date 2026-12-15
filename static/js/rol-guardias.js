@@ -8,12 +8,16 @@
     // Lunes a viernes una columna; sábado y domingo dos (diurna y nocturna).
     // El fin de semana va del viernes en la noche al domingo de día; el domingo en la noche parte el turno semanal.
     const COLUMNAS = [
-        [0, 'nocturna', 'SEMANAL desde 21:00'], [1, 'nocturna', 'SEMANAL desde 21:00'],
-        [2, 'nocturna', 'SEMANAL desde 21:00'], [3, 'nocturna', 'SEMANAL desde 21:00'],
+        [0, 'nocturna', 'SEMANAL desde 22:00'], [1, 'nocturna', 'SEMANAL desde 22:00'],
+        [2, 'nocturna', 'SEMANAL desde 22:00'], [3, 'nocturna', 'SEMANAL desde 22:00'],
         [4, 'nocturna', 'NOCTURNA 21:00 a 14:00'],
         [5, 'diurna', 'DIURNA 14:00 a 21:00'], [5, 'nocturna', 'NOCTURNA 21:00 a 14:00'],
-        [6, 'diurna', 'DIURNA 14:00 a 21:00'], [6, 'nocturna', 'SEMANAL desde 21:00'],
+        [6, 'diurna', 'DIURNA 14:00 a 21:00'], [6, 'nocturna', 'SEMANAL desde 22:00'],
     ];
+    // Lo que pasó en cada guardia (pestaña Asistencia)
+    const ASISTENCIA = {
+        asistio: 'Asistió', reemplazo: 'Dejó reemplazo', recupera: 'Recuperará otro día', falto: 'No asistió',
+    };
     const $ = (id) => document.getElementById(id);
     const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
     const pendientes = new Set();
@@ -22,6 +26,10 @@
     let cuotas = {};  // id -> guardias al mes
     let listaVoluntarios = [];
     let asignadas = new Map();  // id -> guardias de fin de semana anotadas en el mes
+    let modo = 'rol';  // 'rol' (armar) o 'asistencia' (marcar lo que pasó)
+    let puedeEditar = false;
+    let mesVisto = null;  // [anio, mes]
+    const datosCasilla = new Map();  // clave -> casilla guardada
 
     function estado(texto, error = false) {
         $('rgEstado').textContent = texto;
@@ -53,13 +61,28 @@
         return td;
     }
 
+    const fechaCorta = (f) => f.split('-').reverse().join('-');
+
+    function describirAsistencia(c) {
+        if (!c || !c.asistencia) return '';
+        if (c.asistencia === 'reemplazo') return `Dejó reemplazo: ${c.reemplazo_texto}`;
+        if (c.asistencia === 'recupera') return `Recuperará el ${fechaCorta(c.recupera_fecha)}`;
+        return ASISTENCIA[c.asistencia];
+    }
+
     function pintarCasilla(input, casilla) {
+        const llave = clave(input.dataset);
+        if (casilla) datosCasilla.set(llave, casilla); else datosCasilla.delete(llave);
+        Object.keys(ASISTENCIA).forEach((a) => input.classList.toggle(`is-a-${a}`, Boolean(casilla) && casilla.asistencia === a));
         input.value = casilla ? casilla.texto : '';
         input.dataset.guardado = input.value;
         input.dataset.voluntario = (casilla && casilla.voluntario_id) || '';
         const desconocido = Boolean(casilla) && !casilla.voluntario_id && !casilla.cargo;
         input.classList.toggle('is-desconocido', desconocido);
         input.title = desconocido ? 'No se reconoce entre los voluntarios activos, o calza con más de uno' : [casilla && casilla.cargo, input.value].filter(Boolean).join(' · ');
+        if (modo === 'asistencia' && casilla) {
+            input.title = `${casilla.texto}: ${describirAsistencia(casilla) || 'sin marcar'}${puedeEditar ? ' · clic para marcar' : ''}`;
+        }
     }
 
     function marcarRepetidos(fecha, turno) {
@@ -73,6 +96,8 @@
 
     function dibujar(anio, mes, casillas, editable) {
         const guardadas = new Map(casillas.map((c) => [clave(c), c]));
+        datosCasilla.clear();
+        mesVisto = [anio, mes];
         const cuerpo = $('rgCuerpo');
         cuerpo.replaceChildren();
         $('rgPie').replaceChildren();
@@ -115,7 +140,9 @@
                     if (!c) return;
                     const label = document.createElement('label');
                     const input = document.createElement('input');
-                    Object.assign(input, { type: 'text', maxLength: 120, autocomplete: 'off', disabled: !editable });
+                    Object.assign(input, {
+                        type: 'text', maxLength: 120, autocomplete: 'off', disabled: !editable, readOnly: modo === 'asistencia',
+                    });
                     Object.assign(input.dataset, { fecha: iso(c.fecha), turno: c.turno, rol, posicion });
                     input.setAttribute('list', 'rgVoluntarios');
                     pintarCasilla(input, guardadas.get(clave(input.dataset)));
@@ -147,6 +174,16 @@
             turnos.get(id).add(`${i.dataset.fecha}|${i.dataset.turno}`);
         });
         asignadas = new Map([...turnos].map(([id, t]) => [id, t.size]));
+        // Cumplidas: asistió o dejó reemplazo, en turnos de fin de semana
+        const cumplidasPor = new Map();
+        datosCasilla.forEach((c) => {
+            if (!c.voluntario_id || !['asistio', 'reemplazo'].includes(c.asistencia) || !cuentaParaCuota(c.fecha, c.turno)) return;
+            const id = String(c.voluntario_id);
+            if (!cumplidasPor.has(id)) cumplidasPor.set(id, new Set());
+            cumplidasPor.get(id).add(`${c.fecha}|${c.turno}`);
+        });
+        const cumplidas = new Map([...cumplidasPor].map(([id, t]) => [id, t.size]));
+        const conMarcas = [...datosCasilla.values()].some((c) => c.asistencia);
 
         // Las guardias que pasan la cuota (de la primera que sobra en adelante) quedan en celeste
         document.querySelectorAll('#rgCuerpo input').forEach((i) => {
@@ -155,7 +192,7 @@
             const sobra = Boolean(id) && cuota != null && cuentaParaCuota(i.dataset.fecha, i.dataset.turno)
                 && [...turnos.get(id)].sort().indexOf(`${i.dataset.fecha}|${i.dataset.turno}`) >= cuota;
             i.classList.toggle('is-sobre-cuota', sobra);
-            if (sobra) i.title = `${personas.get(Number(id))} ya tenía su cuota completa (${guardias(cuota)} de fin de semana)`;
+            if (sobra && modo === 'rol') i.title = `${personas.get(Number(id))} ya tenía su cuota completa (${guardias(cuota)} de fin de semana)`;
         });
 
         // La lista de nombres muestra cuánto lleva cada uno
@@ -170,7 +207,9 @@
         const grupos = new Map();
         const agregar = (grupo, id) => {
             if (!grupos.has(grupo)) grupos.set(grupo, []);
-            grupos.get(grupo).push({ nombre: personas.get(Number(id)) || `#${id}`, hechas: asignadas.get(id) || 0, cuota: cuotas[id] });
+            grupos.get(grupo).push({
+                nombre: personas.get(Number(id)) || `#${id}`, hechas: asignadas.get(id) || 0, cuota: cuotas[id], cumplio: cumplidas.get(id) || 0,
+            });
         };
         Object.keys(cuotas).forEach((id) => { if (cuotas[id] > 0 || asignadas.has(id)) agregar(cuotas[id], id); });
         [...asignadas.keys()].filter((id) => !(id in cuotas)).forEach((id) => agregar(null, id));
@@ -179,7 +218,12 @@
         $('rgGrupos').replaceChildren(...orden.map((n) => {
             const tabla = document.createElement('table');
             const titulo = n == null ? 'Sin cuota' : n === 0 ? 'Cuota 0' : `${n} ${n === 1 ? 'guardia' : 'guardias'}`;
-            tabla.createTHead().insertRow().append(Object.assign(document.createElement('th'), { colSpan: 2, textContent: titulo }));
+            const cabeza = tabla.createTHead();
+            cabeza.insertRow().append(Object.assign(document.createElement('th'), { colSpan: conMarcas ? 3 : 2, textContent: titulo }));
+            if (conMarcas) {
+                const sub = cabeza.insertRow();
+                ['Nombre', 'Anotadas', 'Cumplió'].forEach((t) => sub.append(Object.assign(document.createElement('th'), { textContent: t, className: 'rg-sub' })));
+            }
             const cuerpo = tabla.createTBody();
             grupos.get(n).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).forEach((p) => {
                 const fila = cuerpo.insertRow();
@@ -187,10 +231,38 @@
                 const total = fila.insertCell();
                 total.textContent = p.cuota == null ? p.hechas : `${p.hechas} / ${p.cuota}`;
                 if (p.cuota != null && p.hechas !== p.cuota) total.className = p.hechas < p.cuota ? 'is-falta' : 'is-sobra';
+                if (conMarcas) {
+                    const cumplio = fila.insertCell();
+                    cumplio.textContent = p.cuota == null ? p.cumplio : `${p.cumplio} / ${p.cuota}`;
+                    if (p.cuota != null && p.cumplio >= p.cuota) cumplio.className = 'is-cumplio';
+                }
             });
             return tabla;
         }));
         $('rgResumen').hidden = orden.length === 0;
+        resumirAsistencia();
+    }
+
+    // Suma de asistencia del mes, de todos los turnos (también los semanales)
+    function resumirAsistencia() {
+        const filas = new Map();
+        const fila = (nombre) => {
+            if (!filas.has(nombre)) filas.set(nombre, { nombre, asistio: 0, reemplazo: 0, recupera: 0, falto: 0, hizo: 0 });
+            return filas.get(nombre);
+        };
+        const nombreDe = (id, texto) => (id && personas.get(id)) || texto;
+        datosCasilla.forEach((c) => {
+            if (!c.asistencia) return;
+            fila(nombreDe(c.voluntario_id, c.texto))[c.asistencia] += 1;
+            if (c.asistencia === 'reemplazo') fila(nombreDe(c.reemplazo_id, c.reemplazo_texto)).hizo += 1;
+        });
+        const cuerpo = $('rgAsisCuerpo');
+        cuerpo.replaceChildren();
+        [...filas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).forEach((p) => {
+            const tr = cuerpo.insertRow();
+            [p.nombre, p.asistio, p.reemplazo, p.recupera, p.falto, p.hizo].forEach((v) => { tr.insertCell().textContent = v || ''; });
+        });
+        $('rgAsisResumen').hidden = filas.size === 0;
     }
 
     const guardias = (n) => `${n} ${n === 1 ? 'guardia' : 'guardias'}`;
@@ -221,7 +293,9 @@
             personas = new Map(datos.voluntarios.map((v) => [v.id, v.etiqueta]));
             cuotas = datos.cuotas || {};
             listaVoluntarios = datos.voluntarios;
-            $('rgSubir').hidden = $('rgAyuda').hidden = !datos.puede_editar;
+            puedeEditar = datos.puede_editar;
+            $('rgSubir').hidden = !puedeEditar;
+            mostrarAyuda();
             // La cuenta del Teniente Cuarto vuelve a su panel
             $('rgVolver').href = datos.solo_guardias ? '/panel-guardias.html' : '/sistema.html';
             $('rgVolver').hidden = false;
@@ -266,16 +340,92 @@
         tarea.finally(() => pendientes.delete(tarea));
     }
 
+    function mostrarAyuda() {
+        $('rgAyuda').hidden = modo !== 'rol' || !puedeEditar;
+        $('rgAyudaAsis').hidden = modo !== 'asistencia';
+        $('rgAyudaAsisEditar').hidden = !puedeEditar;
+    }
+
+    function cambiarModo(nuevo) {
+        modo = nuevo;
+        document.body.classList.toggle('modo-asistencia', modo === 'asistencia');
+        $('rgTabRol').setAttribute('aria-pressed', modo === 'rol');
+        $('rgTabAsis').setAttribute('aria-pressed', modo === 'asistencia');
+        mostrarAyuda();
+        if (mesVisto) dibujar(...mesVisto, [...datosCasilla.values()], puedeEditar);
+    }
+
+    // Ventana para marcar una guardia
+    let enDialogo = null;
+    function abrirDialogo(input) {
+        const c = datosCasilla.get(clave(input.dataset));
+        if (!c) return;
+        enDialogo = input;
+        const fecha = new Date(`${c.fecha}T12:00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+        $('rgDlgTitulo').textContent = c.texto;
+        $('rgDlgSub').textContent = `${fecha} · ${c.turno === 'diurna' ? 'diurna' : 'nocturna'} · ${describirAsistencia(c) || 'sin marcar'}`;
+        $('rgDlgReemplazo').hidden = c.asistencia !== 'reemplazo';
+        $('rgDlgRecupera').hidden = c.asistencia !== 'recupera';
+        $('rgDlgNombre').value = c.reemplazo_texto || '';
+        $('rgDlgFecha').value = c.recupera_fecha || '';
+        $('rgDlgFecha').min = iso(new Date(new Date(`${c.fecha}T12:00:00`).getTime() + 864e5));
+        $('rgDlgError').textContent = '';
+        $('rgDialogo').showModal();
+    }
+
+    async function marcar(asistencia) {
+        const input = enDialogo;
+        const { fecha, turno, rol, posicion } = input.dataset;
+        $('rgDlgError').textContent = '';
+        try {
+            const datos = await pedir('/api/rol-guardias/asistencia/', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fecha, turno, rol, posicion: Number(posicion), asistencia,
+                    reemplazo: asistencia === 'reemplazo' ? $('rgDlgNombre').value : '',
+                    recupera_fecha: asistencia === 'recupera' ? $('rgDlgFecha').value : '',
+                }),
+            });
+            pintarCasilla(input, datos.casilla);
+            resumir();
+            $('rgDialogo').close();
+            estado(`${datos.casilla.texto}: ${describirAsistencia(datos.casilla) || 'marca quitada'}`);
+        } catch (err) {
+            $('rgDlgError').textContent = err.message;
+        }
+    }
+
+    $('rgDlgForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const valor = e.submitter ? e.submitter.value : '';
+        if (valor === 'cancelar') { $('rgDialogo').close(); return; }
+        if (valor === 'abrir-reemplazo' || valor === 'abrir-recupera') {
+            const cual = valor === 'abrir-reemplazo' ? 'rgDlgReemplazo' : 'rgDlgRecupera';
+            $('rgDlgReemplazo').hidden = cual !== 'rgDlgReemplazo';
+            $('rgDlgRecupera').hidden = cual !== 'rgDlgRecupera';
+            $(cual === 'rgDlgReemplazo' ? 'rgDlgNombre' : 'rgDlgFecha').focus();
+            return;
+        }
+        marcar(valor === 'quitar' ? '' : valor);
+    });
+    $('rgTabRol').addEventListener('click', () => cambiarModo('rol'));
+    $('rgTabAsis').addEventListener('click', () => cambiarModo('asistencia'));
+    $('rgCuerpo').addEventListener('click', (e) => {
+        if (modo === 'asistencia' && puedeEditar && e.target.matches('input') && e.target.value) abrirDialogo(e.target);
+    });
+
     function moverMes(cuanto) {
         const [anio, mes] = $('rgMes').value.split('-').map(Number);
         $('rgMes').value = iso(new Date(anio, mes - 1 + cuanto, 1)).slice(0, 7);
         cargar();
     }
 
-    $('rgCuerpo').addEventListener('change', (e) => guardar(e.target));
+    $('rgCuerpo').addEventListener('change', (e) => { if (modo === 'rol') guardar(e.target); });
     $('rgCuerpo').addEventListener('keydown', (e) => {
         if (e.key !== 'Enter') return;
         e.preventDefault();
+        if (modo === 'asistencia') { if (puedeEditar && e.target.value) abrirDialogo(e.target); return; }
         const { fecha, turno } = e.target.dataset;
         const columna = [...document.querySelectorAll(`input[data-fecha="${fecha}"][data-turno="${turno}"]`)];
         const siguiente = columna[columna.indexOf(e.target) + 1];

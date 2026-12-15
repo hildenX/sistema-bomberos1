@@ -1863,6 +1863,10 @@ class CasillaRolGuardia(models.Model):
     """
     TURNO_CHOICES = [('diurna', 'Diurna'), ('nocturna', 'Nocturna')]
     ROL_CHOICES = [('a_cargo', 'A cargo'), ('conductor', 'Conductor'), ('voluntario', 'Voluntario')]
+    ASISTENCIA_CHOICES = [
+        ('', 'Sin marcar'), ('asistio', 'Asistió'), ('reemplazo', 'Dejó reemplazo'),
+        ('recupera', 'Recuperará otro día'), ('falto', 'No asistió'),
+    ]
 
     fecha = models.DateField()
     turno = models.CharField(max_length=10, choices=TURNO_CHOICES)
@@ -1870,6 +1874,11 @@ class CasillaRolGuardia(models.Model):
     posicion = models.PositiveSmallIntegerField(default=0)
     texto = models.CharField(max_length=120)
     voluntario = models.ForeignKey(Voluntario, on_delete=models.SET_NULL, null=True, blank=True, related_name='casillas_rol_guardia')
+    # Lo que pasó en la guardia (lo marca el Teniente Cuarto)
+    asistencia = models.CharField(max_length=10, choices=ASISTENCIA_CHOICES, blank=True, default='')
+    reemplazo_texto = models.CharField(max_length=120, blank=True, default='')
+    reemplazo = models.ForeignKey(Voluntario, on_delete=models.SET_NULL, null=True, blank=True, related_name='reemplazos_rol_guardia')
+    recupera_fecha = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ['fecha', 'turno', 'rol', 'posicion']
