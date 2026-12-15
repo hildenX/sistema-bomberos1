@@ -16,7 +16,7 @@
     const pendientes = new Set();
     let carga = 0;
     let personas = new Map();  // id -> etiqueta
-    let cuotas = {};  // id -> guardias diurnas al mes
+    let cuotas = {};  // id -> guardias al mes
 
     function estado(texto, error = false) {
         $('rgEstado').textContent = texto;
@@ -118,13 +118,16 @@
         resumir();
     }
 
-    // Guardias diurnas asignadas a cada persona, contra su cuota, agrupadas como la tabla de la compañía
+    // Guardias asignadas a cada persona (diurnas y nocturnas), contra su cuota, agrupadas como la tabla de la compañía
     function resumir() {
-        const asignadas = new Map();
-        document.querySelectorAll('#rgCuerpo input[data-turno="diurna"]').forEach((i) => {
+        const turnos = new Map();  // id -> turnos distintos; repetido en un mismo turno cuenta una vez
+        document.querySelectorAll('#rgCuerpo input').forEach((i) => {
             const id = i.dataset.voluntario;
-            if (id) asignadas.set(id, (asignadas.get(id) || 0) + 1);
+            if (!id) return;
+            if (!turnos.has(id)) turnos.set(id, new Set());
+            turnos.get(id).add(`${i.dataset.fecha}|${i.dataset.turno}`);
         });
+        const asignadas = new Map([...turnos].map(([id, t]) => [id, t.size]));
         const grupos = new Map();
         const agregar = (grupo, id) => {
             if (!grupos.has(grupo)) grupos.set(grupo, []);
@@ -197,7 +200,7 @@
                 });
                 if (input.value.trim() === texto) pintarCasilla(input, datos.casilla);
                 marcarRepetidos(fecha, turno);
-                if (turno === 'diurna') resumir();
+                resumir();
                 estado('Guardado');
             } catch (err) {
                 estado(`No se guardó "${texto || 'casilla vacía'}" (${fecha.split('-').reverse().join('-')}): ${err.message}`, true);
