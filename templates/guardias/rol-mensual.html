@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rol de Guardias - Sistema Bomberos</title>
-    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=6">
 </head>
 <body>
 {% csrf_token %}
@@ -17,6 +17,7 @@
         <button class="rg-btn" type="button" id="rgSiguiente" aria-label="Mes siguiente">›</button>
     </div>
     <p class="rg-estado" id="rgEstado" role="status"></p>
+    <a class="rg-btn" id="rgCuotas" href="/cuotas-guardias.html">Cuotas</a>
     <label class="rg-btn" id="rgSubir" hidden>Subir Excel
         <input type="file" id="rgArchivo" accept=".xlsx">
     </label>
@@ -27,6 +28,7 @@
     Escribe el nombre o la clave y se guarda solo al salir de la casilla. Enter baja a la siguiente.
     <span class="rg-marca is-desconocido">Naranjo</span>: no se reconoce entre los voluntarios activos.
     <span class="rg-marca is-repetido">Rojo</span>: repetido en el mismo turno.
+    Abajo de la hoja está el resumen de cuotas del mes.
 </p>
 
 <main class="rg-scroll">
@@ -42,6 +44,11 @@
         </table>
         <div id="rgPie"></div>
     </div>
+    <section class="rg-hoja rg-resumen" id="rgResumen" hidden>
+        <h2>CUOTAS DEL MES · GUARDIAS DIURNAS</h2>
+        <p class="rg-resumen-nota">Asignadas en este mes / cuota. <span class="rg-marca is-falta">Faltan</span> <span class="rg-marca is-sobra">Sobran</span></p>
+        <div class="rg-grupos" id="rgGrupos"></div>
+    </section>
 </main>
 
 <datalist id="rgVoluntarios"></datalist>
@@ -61,6 +68,6 @@
     </div>
 </template>
 
-<script src="{% static 'js/rol-guardias.js' %}?v=3"></script>
+<script src="{% static 'js/rol-guardias.js' %}?v=4"></script>
 </body>
 </html>

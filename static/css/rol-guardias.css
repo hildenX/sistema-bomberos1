@@ -39,6 +39,19 @@ body { margin: 0; background: #131315; color: #f0f0f0; font-family: 'Inter', -ap
 .rg-casilla input:disabled { opacity: 1; }
 .is-desconocido { background: #ffd9a0 !important; }
 .is-repetido { background: #ffb3ab !important; }
+.is-falta { background: #ffd9a0; }
+.is-sobra { background: #c9dcff; }
+
+/* Resumen de cuotas bajo la hoja */
+.rg-resumen { margin-top: 16px; }
+.rg-resumen h2 { margin: 0 0 4px; font-size: 1.3rem; text-align: center; }
+.rg-resumen-nota { margin: 0 0 10px; font-size: .85rem; text-align: center; }
+.rg-grupos { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 14px; }
+.rg-grupos table { border-collapse: collapse; border: 2px solid #000; font-size: .85rem; }
+.rg-grupos th { padding: 3px 10px; border: 1px solid #000; background: #eee; font-size: 1rem; }
+.rg-grupos td { padding: 1px 10px; border: 1px solid #000; white-space: nowrap; }
+.rg-grupos td + td { text-align: center; }
+.rg-resumen[hidden] { display: none; }
 
 .rg-leyenda { display: flex; align-items: flex-start; gap: 16px; padding-right: 12px; }
 .rg-leyenda table { border-collapse: collapse; border: 2px solid #000; }
@@ -55,7 +68,26 @@ body { margin: 0; background: #131315; color: #f0f0f0; font-family: 'Inter', -ap
   .rg-hoja { zoom: .56; min-width: 0; width: 1760px; padding: 0; }
   .rg-tabla td { font-size: .8rem; }
   .is-desconocido, .is-repetido { background: transparent !important; }
+  /* El resumen va en una hoja aparte para que el calendario siga cabiendo en una */
+  .rg-resumen { break-before: page; zoom: .8; width: auto; margin: 0; }
+  .rg-grupos td.is-falta, .rg-grupos td.is-sobra, .rg-marca { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Cuotas de guardia */
+.cg-buscar { min-height: 40px; min-width: 240px; padding: 8px 12px; border: 1px solid #3d3d44; border-radius: 6px; background: #242428; color: #f0f0f0; font: inherit; }
+.cg-main { max-width: 900px; padding: 24px 20px 48px; }
+.cg-main h1 { margin: 0 0 6px; font-size: 1.6rem; }
+.cg-sub { margin: 0 0 16px; color: #b5b5bd; font-size: .9rem; line-height: 1.5; }
+.cg-grupos { display: grid; gap: 10px; margin-bottom: 20px; }
+.cg-grupo { padding: 12px 16px; border: 1px solid #2f2f35; border-radius: 8px; background: #1d1d20; }
+.cg-grupo h2 { margin: 0 0 4px; font-size: 1rem; }
+.cg-grupo p { margin: 0; color: #d6d6dc; font-size: .88rem; line-height: 1.5; }
+.cg-tabla { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.cg-tabla th, .cg-tabla td { padding: 6px 10px; border-bottom: 1px solid #2f2f35; text-align: left; }
+.cg-tabla th { color: #9a9aa3; font-weight: 600; }
+.cg-tabla input { width: 80px; min-height: 34px; padding: 4px 8px; border: 1px solid #3d3d44; border-radius: 6px; background: #242428; color: #f0f0f0; font: inherit; color-scheme: dark; }
+.cg-tabla input:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.cg-tabla input:disabled { opacity: .7; }
 
 /* Panel de guardias (página de inicio del Teniente Cuarto) */
 .pg { background: #131315; }

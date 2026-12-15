@@ -110,6 +110,7 @@ urlpatterns = [
     path('rol-guardias/', rol_guardias_views.rol_guardias_view, name='rol_guardias'),
     path('rol-guardias/casilla/', rol_guardias_views.rol_guardias_casilla_view, name='rol_guardias_casilla'),
     path('rol-guardias/importar/', rol_guardias_views.rol_guardias_importar_view, name='rol_guardias_importar'),
+    path('rol-guardias/cuotas/', rol_guardias_views.rol_guardias_cuotas_view, name='rol_guardias_cuotas'),
 
     # Finanzas - Endpoints SIMPLES
     path('movimientos-financieros/', finanzas_views.movimientos_api, name='movimientos_financieros'),

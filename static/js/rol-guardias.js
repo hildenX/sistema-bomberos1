@@ -15,6 +15,8 @@
     const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
     const pendientes = new Set();
     let carga = 0;
+    let personas = new Map();  // id -> etiqueta
+    let cuotas = {};  // id -> guardias diurnas al mes
 
     function estado(texto, error = false) {
         $('rgEstado').textContent = texto;
@@ -113,6 +115,40 @@
             semana.forEach((c) => c && marcarRepetidos(iso(c.fecha), c.turno));
         }
         if (!leyendaArriba) $('rgPie').append($('rgLeyenda').content.cloneNode(true));
+        resumir();
+    }
+
+    // Guardias diurnas asignadas a cada persona, contra su cuota, agrupadas como la tabla de la compañía
+    function resumir() {
+        const asignadas = new Map();
+        document.querySelectorAll('#rgCuerpo input[data-turno="diurna"]').forEach((i) => {
+            const id = i.dataset.voluntario;
+            if (id) asignadas.set(id, (asignadas.get(id) || 0) + 1);
+        });
+        const grupos = new Map();
+        const agregar = (grupo, id) => {
+            if (!grupos.has(grupo)) grupos.set(grupo, []);
+            grupos.get(grupo).push({ nombre: personas.get(Number(id)) || `#${id}`, hechas: asignadas.get(id) || 0, cuota: cuotas[id] });
+        };
+        Object.keys(cuotas).forEach((id) => { if (cuotas[id] > 0 || asignadas.has(id)) agregar(cuotas[id], id); });
+        [...asignadas.keys()].filter((id) => !(id in cuotas)).forEach((id) => agregar(null, id));
+
+        const orden = [...grupos.keys()].sort((a, b) => (b ?? -1) - (a ?? -1));
+        $('rgGrupos').replaceChildren(...orden.map((n) => {
+            const tabla = document.createElement('table');
+            const titulo = n == null ? 'Sin cuota' : n === 0 ? 'Cuota 0' : `${n} ${n === 1 ? 'guardia' : 'guardias'}`;
+            tabla.createTHead().insertRow().append(Object.assign(document.createElement('th'), { colSpan: 2, textContent: titulo }));
+            const cuerpo = tabla.createTBody();
+            grupos.get(n).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).forEach((p) => {
+                const fila = cuerpo.insertRow();
+                fila.insertCell().textContent = p.nombre;
+                const total = fila.insertCell();
+                total.textContent = p.cuota == null ? p.hechas : `${p.hechas} / ${p.cuota}`;
+                if (p.cuota != null && p.hechas !== p.cuota) total.className = p.hechas < p.cuota ? 'is-falta' : 'is-sobra';
+            });
+            return tabla;
+        }));
+        $('rgResumen').hidden = orden.length === 0;
     }
 
     async function cargar() {
@@ -126,6 +162,8 @@
             if (esta !== carga) return;  // ya se pidió otro mes
             const nombreMes = new Date(anio, mes - 1, 1).toLocaleDateString('es-CL', { month: 'long' });
             $('rgTitulo').textContent = `GUARDIAS ${nombreMes.toUpperCase()} ${anio}`;
+            personas = new Map(datos.voluntarios.map((v) => [v.id, v.etiqueta]));
+            cuotas = datos.cuotas || {};
             $('rgVoluntarios').replaceChildren(...datos.voluntarios.map((v) => new Option(v.clave ? `Clave ${v.clave}` : '', v.etiqueta)));
             $('rgSubir').hidden = $('rgAyuda').hidden = !datos.puede_editar;
             // La cuenta del Teniente Cuarto vuelve a su panel
@@ -137,6 +175,7 @@
         } catch (err) {
             if (esta !== carga) return;
             $('rgCuerpo').replaceChildren();  // no dejar a la vista un mes que no es el elegido
+            $('rgResumen').hidden = true;
             $('rgTitulo').textContent = 'GUARDIAS';
             estado(err.message, true);
         }
@@ -158,6 +197,7 @@
                 });
                 if (input.value.trim() === texto) pintarCasilla(input, datos.casilla);
                 marcarRepetidos(fecha, turno);
+                if (turno === 'diurna') resumir();
                 estado('Guardado');
             } catch (err) {
                 estado(`No se guardó "${texto || 'casilla vacía'}" (${fecha.split('-').reverse().join('-')}): ${err.message}`, true);

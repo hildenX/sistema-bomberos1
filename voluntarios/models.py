@@ -1883,6 +1883,19 @@ class CasillaRolGuardia(models.Model):
         return f"{self.fecha:%d/%m/%Y} {self.get_turno_display()} - {self.get_rol_display()}: {self.texto}"
 
 
+class CuotaGuardia(models.Model):
+    """Cuántas guardias diurnas le corresponden a un voluntario cada mes."""
+    voluntario = models.OneToOneField(Voluntario, on_delete=models.CASCADE, related_name='cuota_guardia')
+    cantidad = models.PositiveSmallIntegerField()
+
+    class Meta:
+        verbose_name = 'Cuota de Guardias'
+        verbose_name_plural = 'Cuotas de Guardias'
+
+    def __str__(self):
+        return f"{self.voluntario}: {self.cantidad} al mes"
+
+
 class HojaDatos(models.Model):
     """
     Hoja "Datos de Llamados" llenada desde el portal. Los campos están definidos

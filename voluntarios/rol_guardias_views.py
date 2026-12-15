@@ -14,7 +14,7 @@ from django.views.decorators.http import require_http_methods
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
-from .models import CasillaRolGuardia, Voluntario
+from .models import CasillaRolGuardia, CuotaGuardia, Voluntario
 from .permissions import autorizar_request, tiene_permiso
 
 VOLUNTARIOS_POR_TURNO = 5
@@ -22,6 +22,7 @@ POSICIONES = {'a_cargo': 1, 'conductor': 1, 'voluntario': VOLUNTARIOS_POR_TURNO}
 # Claves que pertenecen al cargo y no a una persona
 CLAVES_CARGO = {'601': 'Teniente Primero', '602': 'Teniente Segundo', '603': 'Teniente Tercero', '604': 'Teniente Cuarto'}
 MAX_EXCEL = 5 * 1024 * 1024
+MAX_CUOTA = 31
 MAX_TEXTO = CasillaRolGuardia._meta.get_field('texto').max_length
 RE_CASILLA = re.compile(r'\s*(A\s+CARGO|CONDUCTOR|VOLUNTARIO)\b\s*[:;]?\s*(.*)', re.IGNORECASE | re.DOTALL)
 
@@ -124,6 +125,7 @@ def rol_guardias_view(request):
         'puede_editar': tiene_permiso(request.user, 'guardias', 'edit'),
         'solo_guardias': not tiene_permiso(request.user, 'voluntarios', 'view'),
         'casillas': [_serializar(c) for c in casillas],
+        'cuotas': {str(c.voluntario_id): c.cantidad for c in CuotaGuardia.objects.filter(voluntario__estado_bombero='activo')},
         'voluntarios': [{'id': p['id'], 'etiqueta': p['etiqueta'], 'clave': p['clave']} for p in Directorio().personas],
     })
 
@@ -156,6 +158,53 @@ def rol_guardias_casilla_view(request):
         return JsonResponse({'success': True, 'casilla': None})
     casilla, _ = CasillaRolGuardia.objects.update_or_create(**lugar, defaults=_datos_casilla(Directorio(), texto))
     return JsonResponse({'success': True, 'casilla': _serializar(casilla)})
+
+
+def _anios_servicio(voluntario):
+    if not voluntario.fecha_base_antiguedad:
+        return None
+    return voluntario.antiguedad_detallada()['años']
+
+
+@require_http_methods(["GET", "PUT"])
+def rol_guardias_cuotas_view(request):
+    """GET: la cuota mensual de cada voluntario activo. PUT {voluntario_id, cantidad}: la ajusta (null la quita)."""
+    autorizado, respuesta = autorizar_request(request, 'guardias', 'view' if request.method == 'GET' else 'edit')
+    if not autorizado:
+        return respuesta
+    if request.method == 'GET':
+        cuotas = dict(CuotaGuardia.objects.values_list('voluntario_id', 'cantidad'))
+        etiquetas = {p['id']: p['etiqueta'] for p in Directorio().personas}
+        activos = Voluntario.objects.filter(estado_bombero='activo').order_by('apellido_paterno', 'nombre')
+        return JsonResponse({
+            'success': True,
+            'puede_editar': tiene_permiso(request.user, 'guardias', 'edit'),
+            'solo_guardias': not tiene_permiso(request.user, 'voluntarios', 'view'),
+            'voluntarios': [{
+                'id': v.id,
+                'etiqueta': etiquetas.get(v.id, v.nombre_completo()),
+                'clave': (v.clave_bombero or '').strip(),
+                'anios': _anios_servicio(v),
+                'cuota': cuotas.get(v.id),
+            } for v in activos],
+        })
+
+    try:
+        data = json.loads(request.body)
+        voluntario_id, cantidad = data['voluntario_id'], data.get('cantidad')
+        valida = type(voluntario_id) is int and (cantidad is None or (type(cantidad) is int and 0 <= cantidad <= MAX_CUOTA))
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return _error('Datos inválidos')
+    if not valida:
+        return _error(f'La cuota debe ser un número entre 0 y {MAX_CUOTA}')
+    voluntario = Voluntario.objects.filter(id=voluntario_id, estado_bombero='activo').first()
+    if not voluntario:
+        return _error('El voluntario no existe o no está activo', 404)
+    if cantidad is None:
+        CuotaGuardia.objects.filter(voluntario=voluntario).delete()
+    else:
+        CuotaGuardia.objects.update_or_create(voluntario=voluntario, defaults={'cantidad': cantidad})
+    return JsonResponse({'success': True, 'voluntario_id': voluntario.id, 'cantidad': cantidad})
 
 
 def _leer_planilla(archivo):

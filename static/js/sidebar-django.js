@@ -211,7 +211,8 @@ function generarMenuSegunRol(role) {
                 titulo: 'GUARDIAS',
                 items: [
                     { icono: '&#8962;', texto: 'Inicio', url: '/panel-guardias.html' },
-                    { icono: '&#9638;', texto: 'Rol de Guardias', url: '/rol-guardias.html' }
+                    { icono: '&#9638;', texto: 'Rol de Guardias', url: '/rol-guardias.html' },
+                    { icono: '&#9783;', texto: 'Cuotas de Guardia', url: '/cuotas-guardias.html' }
                 ]
             },
             {
@@ -227,7 +228,8 @@ function generarMenuSegunRol(role) {
         menuItems.push({
             titulo: 'GUARDIAS',
             items: [
-                { icono: '&#9638;', texto: 'Rol de Guardias', url: '/rol-guardias.html' }
+                { icono: '&#9638;', texto: 'Rol de Guardias', url: '/rol-guardias.html' },
+                { icono: '&#9783;', texto: 'Cuotas de Guardia', url: '/cuotas-guardias.html' }
             ]
         });
     }
