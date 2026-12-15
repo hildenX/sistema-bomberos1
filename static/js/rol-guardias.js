@@ -5,11 +5,13 @@
         ['conductor', 0, 'CONDUCTOR:'],
         ...[0, 1, 2, 3, 4].map((n) => ['voluntario', n, 'VOLUNTARIO:']),
     ];
-    // Lunes a viernes una columna; sábado y domingo dos (diurna y nocturna)
+    // Lunes a viernes una columna; sábado y domingo dos (diurna y nocturna).
+    // El fin de semana va del viernes en la noche al domingo de día; el domingo en la noche parte el turno semanal.
     const COLUMNAS = [
-        [0, 'nocturna', ''], [1, 'nocturna', ''], [2, 'nocturna', ''], [3, 'nocturna', ''], [4, 'nocturna', ''],
+        [0, 'nocturna', ''], [1, 'nocturna', ''], [2, 'nocturna', ''], [3, 'nocturna', ''],
+        [4, 'nocturna', 'NOCTURNA 21:00 a 14:00'],
         [5, 'diurna', 'DIURNA 14:00 a 21:00'], [5, 'nocturna', 'NOCTURNA 21:00 a 14:00'],
-        [6, 'diurna', 'DIURNA 14:00 a 21:00'], [6, 'nocturna', 'NOCTURNA 21:00'],
+        [6, 'diurna', 'DIURNA 14:00 a 21:00'], [6, 'nocturna', 'SEMANAL desde 21:00'],
     ];
     const $ = (id) => document.getElementById(id);
     const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
@@ -91,7 +93,10 @@
                 hueco.rowSpan = CASILLAS.length + 2;
                 hueco.append($('rgLeyenda').content.cloneNode(true));
             }
-            semana.forEach((c) => celda(turnos, c && c.titulo ? 'rg-turno' : '', c ? c.titulo : ''));
+            semana.forEach((c) => {
+                const td = celda(turnos, c && c.titulo ? 'rg-turno' : '', c ? c.titulo : '');
+                if (c && cuentaParaCuota(iso(c.fecha), c.turno)) td.classList.add('rg-finde');
+            });
 
             const fechas = cuerpo.insertRow();
             semana.forEach((c) => celda(fechas, c ? 'rg-fecha' : '', c ? c.fecha.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''));
