@@ -49,6 +49,7 @@ body { margin: 0; background: #131315; color: #f0f0f0; font-family: 'Inter', -ap
 
 /* Pestaña Asistencia: solo se ven las marcas de lo que pasó */
 .rg-tabs { display: flex; padding: 3px; border: 1px solid #3d3d44; border-radius: 8px; background: #242428; }
+.rg-tabs[hidden] { display: none; }
 .rg-tab { min-height: 34px; padding: 6px 14px; border: 0; border-radius: 6px; background: transparent; color: #b5b5bd; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
 .rg-tab[aria-pressed="true"] { background: #f0f0f0; color: #111; }
 .rg-tab:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
@@ -117,6 +118,32 @@ body { margin: 0; background: #131315; color: #f0f0f0; font-family: 'Inter', -ap
   #rgAsisResumen { break-before: auto; margin-top: 16px; }
   .rg-grupos td.is-falta, .rg-grupos td.is-sobra, .rg-marca { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Calendario desde el portal: solo para mirar, con lo propio destacado */
+.rg-casilla input.is-yo, .rg-marca.is-yo { background: #fff3b0 !important; font-weight: 700; box-shadow: inset 3px 0 0 #c0392b; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rg-agenda { display: none; }
+.rg-solo-mias { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: #d6d6dc; font-size: .95rem; font-weight: 600; }
+.rg-solo-mias input { width: 20px; height: 20px; accent-color: #c0392b; }
+#rgDias { display: grid; gap: 10px; }
+.rg-dia { padding: 12px 14px; border: 1px solid #2f2f35; border-radius: 10px; background: #1d1d20; }
+.rg-dia.is-hoy { border-color: #c0392b; }
+.rg-dia h3 { margin: 0 0 8px; font-size: 1rem; }
+.rg-dia-turno { padding: 8px 0 4px; border-top: 1px solid #2f2f35; }
+.rg-dia-turno:first-of-type { border-top: 0; padding-top: 0; }
+.rg-chip { display: inline-block; margin-bottom: 6px; padding: 2px 8px; border-radius: 4px; font-size: .75rem; font-weight: 700; }
+.rg-dia ul { margin: 0; padding: 0; list-style: none; }
+.rg-dia li { display: flex; gap: 8px; padding: 3px 6px; border-radius: 4px; color: #e6e6ea; font-size: .92rem; }
+.rg-dia li span { flex: none; width: 82px; color: #9a9aa3; font-size: .8rem; line-height: 1.5; }
+.rg-dia li.is-yo { background: #fff3b0; color: #111; font-weight: 700; }
+.rg-dia li.is-yo span { color: #6b5a00; }
+.rg-dia-vacio { margin: 0; color: #9a9aa3; font-size: .88rem; }
+@media (max-width: 900px) {
+  [data-portal="1"] .rg-scroll > .rg-hoja:not(.rg-resumen) { display: none; }
+  [data-portal="1"] .rg-agenda { display: block; }
+  [data-portal="1"] .rg-barra { gap: 8px; padding: 10px 12px; }
+  [data-portal="1"] .rg-estado { order: 9; flex-basis: 100%; text-align: left; }
+}
+@media print { .rg-agenda { display: none !important; } [data-portal="1"] .rg-scroll > .rg-hoja { display: block !important; } }
 
 /* Cuotas de guardia */
 .cg-buscar { min-height: 40px; min-width: 240px; padding: 8px 12px; border: 1px solid #3d3d44; border-radius: 6px; background: #242428; color: #f0f0f0; font: inherit; }

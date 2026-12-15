@@ -113,6 +113,7 @@ urlpatterns = [
     path('rol-guardias/cuotas/', rol_guardias_views.rol_guardias_cuotas_view, name='rol_guardias_cuotas'),
     path('rol-guardias/asistencia/', rol_guardias_views.rol_guardias_asistencia_view, name='rol_guardias_asistencia'),
     path('portal/rol-guardias/', rol_guardias_views.portal_rol_guardias_view, name='portal_rol_guardias'),
+    path('portal/rol-guardias/calendario/', rol_guardias_views.portal_calendario_guardias_view, name='portal_calendario_guardias'),
     path('portal/rol-guardias/marcar/', rol_guardias_views.portal_marcar_guardia_view, name='portal_marcar_guardia'),
     path('rol-guardias/cuartel/', rol_guardias_views.rol_guardias_cuartel_view, name='rol_guardias_cuartel'),
 

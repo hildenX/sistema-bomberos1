@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'css/portal-voluntario.css' %}?v=8">
 </head>
 <body>
     {% csrf_token %}
@@ -62,7 +62,13 @@
 
         <div class="pv-vista" id="vista-guardias" hidden>
             <section class="pv-panel pv-rol">
-                <h2>Mi rol de guardias</h2>
+                <div class="pv-rol-cab">
+                    <h2>Mi rol de guardias</h2>
+                    <a class="pv-btn is-sec" id="pvVerCalendario" href="/portal/calendario-guardias/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                        Ver calendario
+                    </a>
+                </div>
                 <div id="pvRolAviso" class="pv-msg" role="status"></div>
                 <div id="pvRol"><div class="pv-vacio">Cargando…</div></div>
             </section>
@@ -213,6 +219,6 @@
         }
     }
     </script>
-    <script src="{% static 'js/portal-voluntario.js' %}?v=12"></script>
+    <script src="{% static 'js/portal-voluntario.js' %}?v=13"></script>
 </body>
 </html>

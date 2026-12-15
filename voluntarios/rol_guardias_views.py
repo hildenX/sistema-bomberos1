@@ -290,6 +290,7 @@ def portal_rol_guardias_view(request):
             'puede_marcar': (c.voluntario_id == voluntario.id and not c.asistencia and not c.autoregistro_en
                              and inicio - MARGEN_ANTES <= ahora <= fin),
             'horario': f"{timezone.localtime(inicio):%H:%M} a {timezone.localtime(fin):%H:%M}",
+            'marcar_desde': timezone.localtime(inicio - MARGEN_ANTES).isoformat() if ahora < inicio - MARGEN_ANTES else None,
         }
 
     mias = [detalle(c) for c in del_mes.filter(voluntario=voluntario)]
@@ -307,6 +308,31 @@ def portal_rol_guardias_view(request):
         'cumplidas': len(cumplidas),
         'guardias': mias,
         'reemplazos': reemplazos,
+    })
+
+
+@require_http_methods(["GET"])
+def portal_calendario_guardias_view(request):
+    """GET /api/portal/rol-guardias/calendario/?anio=&mes=: el rol completo del mes, solo para mirar.
+    Lleva los nombres anotados, no lo que pasó en la guardia de cada uno."""
+    from .portal_views import _require_portal_user
+
+    profile, error = _require_portal_user(request)
+    if error:
+        return error
+    try:
+        inicio = date(int(request.GET.get('anio', '')), int(request.GET.get('mes', '')), 1)
+    except (ValueError, OverflowError):
+        return _error('Mes inválido')
+    casillas = CasillaRolGuardia.objects.filter(fecha__year=inicio.year, fecha__month=inicio.month)
+    campos = ('fecha', 'turno', 'rol', 'posicion', 'texto', 'voluntario_id', 'cargo')
+    return JsonResponse({
+        'success': True,
+        'puede_editar': False,
+        'yo': profile.voluntario_id,
+        'casillas': [{k: v for k, v in _serializar(c).items() if k in campos} for c in casillas],
+        'voluntarios': [],
+        'cuotas': {},
     })
 
 

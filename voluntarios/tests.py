@@ -1397,6 +1397,17 @@ class RolGuardiasTest(TestCase):
         self.assertEqual((casilla['asistencia'], casilla['autoregistro_en']), ('', None))
         self.assertEqual(self.client.post('/api/portal/rol-guardias/marcar/', '{}', content_type='application/json').status_code, 403)
 
+    def test_portal_ve_el_calendario_sin_asistencias(self):
+        self._guardar('Carmen Prueba', fecha='2026-01-03', turno='diurna')
+        self._guardar('Bruno Ejemplo', fecha='2026-01-03', turno='diurna', posicion=1)
+        self._marcar('falto')
+        self.client.force_login(self.vol[2].portal_profile.user)
+        datos = self.client.get('/api/portal/rol-guardias/calendario/?anio=2026&mes=1').json()
+        self.assertEqual((datos['yo'], [c['texto'] for c in datos['casillas']]), (self.vol[2].id, ['Carmen Prueba', 'Bruno Ejemplo']))
+        self.assertNotIn('asistencia', datos['casillas'][0])
+        self.assertEqual(self.client.get('/api/portal/rol-guardias/calendario/?anio=2026').status_code, 400)
+        self.assertEqual(self.client.get('/portal/calendario-guardias/').status_code, 200)
+
     def test_reconoce_claves_de_cargo(self):
         self.assertEqual(self._guardar('603').json()['casilla']['cargo'], 'Teniente Tercero')
         self.assertEqual(self._guardar('46').json()['casilla']['cargo'], '')

@@ -5,9 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rol de Guardias - Sistema Bomberos</title>
-    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=11">
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=12">
 </head>
-<body>
+<body data-portal="{% if portal %}1{% endif %}">
 {% csrf_token %}
 <header class="rg-barra">
     <a class="rg-btn" id="rgVolver" href="/sistema.html" hidden>← Volver</a>
@@ -16,12 +16,12 @@
         <input type="month" id="rgMes" aria-label="Mes">
         <button class="rg-btn" type="button" id="rgSiguiente" aria-label="Mes siguiente">›</button>
     </div>
-    <div class="rg-tabs">
+    <div class="rg-tabs"{% if portal %} hidden{% endif %}>
         <button class="rg-tab" type="button" id="rgTabRol" aria-pressed="true">Armar rol</button>
         <button class="rg-tab" type="button" id="rgTabAsis" aria-pressed="false">Asistencia</button>
     </div>
     <p class="rg-estado" id="rgEstado" role="status"></p>
-    <a class="rg-btn" id="rgCuotas" href="/cuotas-guardias.html">Cuotas</a>
+    <a class="rg-btn" id="rgCuotas" href="/cuotas-guardias.html"{% if portal %} hidden{% endif %}>Cuotas</a>
     <label class="rg-btn" id="rgSubir" hidden>Subir Excel
         <input type="file" id="rgArchivo" accept=".xlsx">
     </label>
@@ -48,6 +48,10 @@
     La suma de asistencia está abajo de la hoja.
 </p>
 
+{% if portal %}
+<p class="rg-ayuda">Solo para mirar. <span class="rg-marca is-yo">Así</span> aparecen tus guardias.</p>
+{% endif %}
+
 <main class="rg-scroll">
     <div class="rg-hoja">
         <div class="rg-titulo">
@@ -61,6 +65,12 @@
         </table>
         <div id="rgPie"></div>
     </div>
+    {% if portal %}
+    <section class="rg-agenda" id="rgAgenda" aria-label="Rol del mes por día">
+        <label class="rg-solo-mias"><input type="checkbox" id="rgSoloMias"> Solo mis guardias</label>
+        <div id="rgDias"></div>
+    </section>
+    {% endif %}
     <section class="rg-hoja rg-resumen" id="rgResumen" hidden>
         <h2>CUOTAS DEL MES</h2>
         <p class="rg-resumen-nota">Guardias de fin de semana (viernes noche, sábado día y noche, domingo día) asignadas en el mes / cuota. <span class="rg-marca is-falta">Faltan</span> <span class="rg-marca is-sobra">Sobran</span></p>
@@ -124,6 +134,6 @@
     </div>
 </template>
 
-<script src="{% static 'js/rol-guardias.js' %}?v=11"></script>
+<script src="{% static 'js/rol-guardias.js' %}?v=12"></script>
 </body>
 </html>

@@ -222,8 +222,40 @@ select option { background: var(--pv-card); color: var(--pv-ink); }
 
 /* Rol de guardias del voluntario */
 .pv-rol { margin-bottom: 16px; }
-.pv-rol-mes { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; margin: 14px 0 2px; font-size: 1rem; }
-.pv-rol-mes:first-child { margin-top: 0; }
-.pv-rol-mes span { color: var(--pv-soft); font-size: .85rem; font-weight: 500; }
+.pv-rol-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.pv-rol-cab h2 { margin: 0; }
+.pv-rol-mes + .pv-rol-mes { margin-top: 22px; }
+.pv-rol-mes-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
+.pv-rol-mes-cab h3 { margin: 0; font-size: 1.05rem; }
+.pv-rol-mes-cab span { color: var(--pv-soft); font-size: .88rem; }
+.pv-rol-mes-cab b { color: var(--pv-ink); }
+.pv-rol-barra { height: 6px; margin-bottom: 12px; border-radius: 3px; background: var(--pv-card-2); overflow: hidden; }
+.pv-rol-barra i { display: block; height: 100%; border-radius: 3px; background: #e3b75a; }
+.pv-rol-barra.is-completa i { background: var(--pv-green); }
+.pv-rol-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pv-rol-item { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--pv-line); border-radius: 10px; background: var(--pv-card-2); }
+.pv-rol-item.is-pasada { opacity: .62; }
+.pv-rol-item.is-proxima { border-color: var(--pv-red-h); box-shadow: inset 3px 0 0 var(--pv-red-h); }
+.pv-rol-fecha { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 8px; background: var(--pv-card); line-height: 1; }
+.pv-rol-fecha b { font-size: 1.35rem; }
+.pv-rol-fecha span { margin-top: -10px; color: var(--pv-soft); font-size: .72rem; font-weight: 600; text-transform: uppercase; }
+.pv-rol-info { flex: 1; min-width: 0; }
+.pv-rol-info p { margin: 0; }
+.pv-rol-dia { margin-bottom: 4px !important; font-weight: 700; }
+.pv-rol-dia em { margin-left: 6px; padding: 1px 7px; border-radius: 10px; background: var(--pv-red); color: #fff; font-size: .7rem; font-style: normal; vertical-align: 2px; }
+.pv-rol-info small { color: var(--pv-soft); font-size: .82rem; white-space: nowrap; }
+.pv-rol-chip { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: .74rem; font-weight: 700; }
+.pv-rol-chip.is-diurna { background: #ffd84d; color: #111; }
+.pv-rol-chip.is-nocturna { background: #e0473a; color: #fff; }
+.pv-rol-chip.is-semanal { background: #4a4a52; color: #eee; }
+.pv-rol-estado { flex: none; display: flex; justify-content: flex-end; max-width: 46%; text-align: right; }
+.pv-rol-estado .pv-pill { white-space: normal; }
+.pv-rol-desde { color: var(--pv-soft); font-size: .8rem; line-height: 1.35; }
 .pv-rol-prox { margin: -6px 0 14px; color: var(--pv-soft); font-size: .88rem; }
 .pv-rol-prox b { color: inherit; font-weight: 600; }
+@media (max-width: 560px) {
+  .pv-rol-item { flex-wrap: wrap; gap: 10px 12px; }
+  .pv-rol-estado { flex-basis: 100%; max-width: none; justify-content: flex-start; padding-left: 64px; text-align: left; }
+  .pv-rol-estado:empty { display: none; }
+  .pv-rol-estado .pv-btn { width: 100%; padding: 12px; }
+}

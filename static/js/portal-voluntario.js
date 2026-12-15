@@ -447,11 +447,21 @@
         if (g.asistencia === 'asistio') return '<span class="pv-pill is-aprobada">Asististe</span>';
         if (!g.asistencia && g.autoregistro_en) return '<span class="pv-pill is-pendiente">Marcaste · por confirmar</span>';
         if (g.puede_marcar) return `<button type="button" class="pv-btn is-pri" data-marcar="${escapeHtml([g.fecha, g.turno, g.rol, g.posicion].join('|'))}">Estoy de guardia</button>`;
+        if (!g.asistencia && g.marcar_desde) {
+            const desde = new Date(g.marcar_desde).toLocaleString('es-CL', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            return `<span class="pv-rol-desde">Aquí marcas tu asistencia desde el ${escapeHtml(desde)}</span>`;
+        }
         if (g.asistencia === 'reemplazo') return `<span class="pv-pill is-observada">Te reemplazó ${escapeHtml(g.reemplazo_texto)}</span>`;
         if (g.asistencia === 'recupera') return `<span class="pv-pill is-pendiente">Recuperas el ${escapeHtml(fechaCorta(g.recupera_fecha))}</span>`;
         if (g.asistencia === 'falto') return '<span class="pv-pill is-rechazada">No asististe</span>';
         return '';
     }
+
+    const hoyIso = () => {
+        const a = new Date();
+        return `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}`;
+    };
+    const claseTurno = (g) => (!g.fin_de_semana ? 'is-semanal' : g.turno === 'diurna' ? 'is-diurna' : 'is-nocturna');
 
     function renderRol() {
         const cont = document.getElementById('pvRol');
@@ -459,27 +469,48 @@
             cont.innerHTML = '<div class="pv-vacio">No se pudo cargar el rol de guardias.</div>';
             return;
         }
+        document.getElementById('pvVerCalendario').href = `/portal/calendario-guardias/#${rolCache[0].anio}-${String(rolCache[0].mes).padStart(2, '0')}`;
         const meses = rolCache.filter((d) => d.guardias.length || d.reemplazos.length);
         if (!meses.length) {
-            cont.innerHTML = '<div class="pv-vacio">Todavía no apareces en el rol de guardias de este mes ni del próximo.</div>';
+            cont.innerHTML = '<div class="pv-vacio">Todavía no apareces en el rol de guardias de este mes ni del próximo. Puedes revisar el rol completo en <b>Ver calendario</b>.</div>';
             return;
         }
+        const hoy = hoyIso();
+        const todas = meses.flatMap((d) => [...d.guardias, ...d.reemplazos]);
+        const proxima = todas.filter((g) => g.fecha >= hoy).sort((a, b) => (a.fecha + a.turno).localeCompare(b.fecha + b.turno))[0];
+
         cont.innerHTML = meses.map((d) => {
             const items = [
-                ...d.guardias.map((g) => ({ g, titulo: `${TURNO_ROL(g)} · ${ROL_ROL[g.rol]}`, pill: pillAsistencia(g) })),
-                ...d.reemplazos.map((g) => ({ g, titulo: `${TURNO_ROL(g)} · reemplazas a ${g.titular}`, pill: '<span class="pv-pill is-aprobada">Reemplazo</span>' })),
+                ...d.guardias.map((g) => ({ g, rol: ROL_ROL[g.rol], pill: pillAsistencia(g) })),
+                ...d.reemplazos.map((g) => ({ g, rol: `Reemplazas a ${g.titular}`, pill: '<span class="pv-pill is-aprobada">Reemplazo</span>' })),
             ].sort((a, b) => (a.g.fecha + a.g.turno).localeCompare(b.g.fecha + b.g.turno));
-            const cuota = d.cuota != null ? ` · tu cuota es ${d.cuota}` : '';
+            const avance = d.cuota ? Math.min(100, Math.round(d.fin_de_semana * 100 / d.cuota)) : 0;
+            const resumen = d.cuota != null
+                ? `<b>${d.fin_de_semana} de ${d.cuota}</b> guardias de fin de semana${d.fin_de_semana >= d.cuota ? ' · cuota completa' : ''}`
+                : `<b>${d.fin_de_semana}</b> guardia${d.fin_de_semana === 1 ? '' : 's'} de fin de semana`;
             return `
-                <h3 class="pv-rol-mes">${capital(nombreMes(d))} ${d.anio}<span>${d.fin_de_semana} de fin de semana${cuota}</span></h3>
-                ${items.map((i) => `
-                    <article class="pv-post">
-                        <div>
-                            <b>${escapeHtml(capital(new Date(`${i.g.fecha}T12:00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })))}</b>
-                            <p>${escapeHtml(i.titulo)}${i.g.horario ? ` · ${escapeHtml(i.g.horario)}` : ''}</p>
-                        </div>
-                        ${i.pill}
-                    </article>`).join('')}`;
+                <section class="pv-rol-mes">
+                    <div class="pv-rol-mes-cab">
+                        <h3>${capital(nombreMes(d))} ${d.anio}</h3>
+                        <span>${resumen}</span>
+                    </div>
+                    ${d.cuota ? `<div class="pv-rol-barra${avance >= 100 ? ' is-completa' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="${d.cuota}" aria-valuenow="${d.fin_de_semana}" aria-label="Guardias de fin de semana contra tu cuota"><i style="width:${avance}%"></i></div>` : ''}
+                    <ul class="pv-rol-lista">${items.map(({ g, rol, pill }) => {
+                        const fecha = new Date(`${g.fecha}T12:00:00`);
+                        const esProxima = proxima && g === proxima;
+                        return `
+                        <li class="pv-rol-item${g.fecha < hoy ? ' is-pasada' : ''}${esProxima ? ' is-proxima' : ''}">
+                            <div class="pv-rol-fecha" aria-hidden="true">
+                                <b>${fecha.getDate()}</b><span>${fecha.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', '')}</span>
+                            </div>
+                            <div class="pv-rol-info">
+                                <p class="pv-rol-dia">${escapeHtml(capital(fecha.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })))}${esProxima ? ' <em>Próxima</em>' : ''}</p>
+                                <p><span class="pv-rol-chip ${claseTurno(g)}">${TURNO_ROL(g)}</span> ${escapeHtml(rol)}${g.horario ? ` <small>${escapeHtml(g.horario)}</small>` : ''}</p>
+                            </div>
+                            <div class="pv-rol-estado">${pill}</div>
+                        </li>`;
+                    }).join('')}</ul>
+                </section>`;
         }).join('');
     }
 
