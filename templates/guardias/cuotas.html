@@ -1,0 +1,35 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuotas de Guardia - Sistema Bomberos</title>
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=6">
+</head>
+<body>
+{% csrf_token %}
+<header class="rg-barra">
+    <a class="rg-btn" id="cgVolver" href="/sistema.html" hidden>← Volver</a>
+    <a class="rg-btn" href="/rol-guardias.html">Rol de Guardias</a>
+    <input class="cg-buscar" type="search" id="cgBuscar" placeholder="Buscar por nombre o clave" aria-label="Buscar voluntario">
+    <p class="rg-estado" id="cgEstado" role="status"></p>
+</header>
+
+<main class="cg-main">
+    <h1>Cuotas de guardia</h1>
+    <p class="cg-sub" id="cgAyuda">
+        Cuántas guardias <b>diurnas</b> le tocan a cada voluntario <b>al mes</b>. Se guarda solo al salir de la casilla;
+        en blanco, la persona queda sin cuota. Como guía, la planilla usa: 0 a 5 años de servicio 4, 6 a 10 años 3,
+        11 a 15 años 2, 16 a 20 años 1, honorarios 1.
+    </p>
+    <div class="cg-grupos" id="cgGrupos" aria-live="polite"></div>
+    <table class="cg-tabla">
+        <thead><tr><th>Voluntario</th><th>Clave</th><th>Años de servicio</th><th>Cuota al mes</th></tr></thead>
+        <tbody id="cgCuerpo"></tbody>
+    </table>
+</main>
+
+<script src="{% static 'js/cuotas-guardias.js' %}?v=1"></script>
+</body>
+</html>

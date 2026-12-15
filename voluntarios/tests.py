@@ -1258,6 +1258,38 @@ class RolGuardiasTest(TestCase):
                     '/api/voluntarios/deudores-cuotas-listado/', '/api/auth/users/']:
             self.assertEqual(self.client.get(url).status_code, 403, url)
 
+    def _cuota(self, voluntario_id, cantidad):
+        return self.client.put('/api/rol-guardias/cuotas/', json.dumps({'voluntario_id': voluntario_id, 'cantidad': cantidad}),
+                               content_type='application/json')
+
+    def test_cuotas_se_ajustan_y_viajan_con_el_mes(self):
+        self.assertEqual(self._cuota(self.vol[1].id, 3).status_code, 200)
+        self._cuota(self.vol[2].id, 1)
+        self._cuota(self.vol[2].id, 2)
+        self._cuota(self.vol[3].id, 1)
+        self._cuota(self.vol[3].id, None)
+        datos = self.client.get('/api/rol-guardias/cuotas/').json()
+        por_id = {v['id']: v for v in datos['voluntarios']}
+        self.assertEqual([por_id[v.id]['cuota'] for v in self.vol[1:4]], [3, 2, None])
+        self.assertEqual(por_id[self.vol[1].id]['etiqueta'], 'Carmen Prueba')
+        self.assertIsInstance(por_id[self.vol[1].id]['anios'], int)
+        mes = self.client.get('/api/rol-guardias/?anio=2027&mes=1').json()
+        self.assertEqual(mes['cuotas'], {str(self.vol[1].id): 3, str(self.vol[2].id): 2})
+
+    def test_cuotas_invalidas_y_permisos(self):
+        for voluntario_id, cantidad in [(self.vol[1].id, -1), (self.vol[1].id, 32), (self.vol[1].id, '2'),
+                                        (self.vol[1].id, 1.5), (str(self.vol[1].id), 1)]:
+            self.assertEqual(self._cuota(voluntario_id, cantidad).status_code, 400, (voluntario_id, cantidad))
+        self.assertEqual(self._cuota(999999, 1).status_code, 404)
+        self.vol[4].estado_bombero = 'renunciado'
+        self.vol[4].save()
+        self.assertEqual(self._cuota(self.vol[4].id, 1).status_code, 404)
+        self._entrar('Capitán')
+        self.assertEqual(self.client.get('/api/rol-guardias/cuotas/').status_code, 200)
+        self.assertEqual(self._cuota(self.vol[1].id, 1).status_code, 403)
+        self._entrar('Tesorero')
+        self.assertEqual(self.client.get('/api/rol-guardias/cuotas/').status_code, 403)
+
     def test_reconoce_claves_de_cargo(self):
         self.assertEqual(self._guardar('603').json()['casilla']['cargo'], 'Teniente Tercero')
         self.assertEqual(self._guardar('46').json()['casilla']['cargo'], '')

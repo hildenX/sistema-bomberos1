@@ -9,7 +9,7 @@
         if (!localStorage.getItem('currentUser')) window.location.replace('/');
     </script>
     <link rel="stylesheet" href="{% static 'css/sidebar.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=6">
 </head>
 <body class="pg">
 <aside class="sidebar" id="sidebar">
@@ -54,6 +54,7 @@
                 <li>Sube el Excel con <b>Subir Excel</b>, o escribe el nombre o la clave en cada casilla. Se guarda solo.</li>
                 <li>Corrige lo que salga en <span class="rg-marca is-desconocido">naranjo</span>: no se reconoce entre los voluntarios activos.</li>
                 <li>Revisa lo que salga en <span class="rg-marca is-repetido">rojo</span>: la misma persona dos veces en un turno.</li>
+                <li>Bajo la hoja sale el resumen de <b>Cuotas de Guardia</b>: lo que falta o sobra a cada uno en diurnas. Las cuotas se ajustan en su página del menú.</li>
                 <li>Cuando esté listo, usa <b>Imprimir</b>.</li>
             </ol>
         </section>
@@ -61,7 +62,7 @@
 </div>
 
 <script src="{% static 'js/auth_django.js' %}?v=4"></script>
-<script src="{% static 'js/sidebar-django.js' %}?v=38.4"></script>
+<script src="{% static 'js/sidebar-django.js' %}?v=38.5"></script>
 <script>
 (async () => {
     if (!(await checkAuth())) { window.location.replace('/'); return; }

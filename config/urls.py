@@ -133,6 +133,7 @@ urlpatterns = [
     # ==================== GUARDIAS ====================
     path('rol-guardias.html', template('guardias/rol-mensual.html'), name='rol_guardias_page'),
     path('panel-guardias.html', template('guardias/panel.html'), name='panel_guardias_page'),
+    path('cuotas-guardias.html', template('guardias/cuotas.html'), name='cuotas_guardias_page'),
 
     # ==================== SANCIONES Y CARGOS ====================
     path('sanciones.html', template('sanciones/lista.html'), name='sanciones'),
