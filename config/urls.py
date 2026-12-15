@@ -192,6 +192,9 @@ urlpatterns = [
     ), name='portal_panel_page'),
     path('portal/hoja-datos/', hoja_datos_views.hoja_datos_page, name='portal_hoja_datos_page'),
     path('portal/cambiar-clave/', template('portal_voluntario/cambiar-clave.html'), name='portal_cambiar_clave_page'),
+    path('portal/calendario-guardias/', TemplateView.as_view(
+        template_name='guardias/rol-mensual.html', extra_context={'portal': True},
+    ), name='portal_calendario_guardias_page'),
 ]
 
 # Servir archivos estáticos en desarrollo

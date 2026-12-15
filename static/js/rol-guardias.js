@@ -19,6 +19,9 @@
         asistio: 'Asistió', reemplazo: 'Dejó reemplazo', recupera: 'Recuperará otro día', falto: 'No asistió',
     };
     const $ = (id) => document.getElementById(id);
+    // Desde el portal del voluntario el calendario es solo para mirar
+    const PORTAL = document.body.dataset.portal === '1';
+    let yo = null;
     const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
     const pendientes = new Set();
     let carga = 0;
@@ -44,7 +47,7 @@
         } catch {
             throw new Error('Sin conexión con el sistema');
         }
-        if (respuesta.status === 401) { window.location.href = '/'; throw new Error('Tu sesión terminó'); }
+        if (respuesta.status === 401) { window.location.href = PORTAL ? '/portal/' : '/'; throw new Error('Tu sesión terminó'); }
         const datos = await respuesta.json().catch(() => ({}));
         if (!respuesta.ok) throw new Error(datos.mensaje || datos.error || 'No se pudo completar la acción');
         return datos;
@@ -78,6 +81,7 @@
         if (casilla) datosCasilla.set(llave, casilla); else datosCasilla.delete(llave);
         Object.keys(ASISTENCIA).forEach((a) => input.classList.toggle(`is-a-${a}`, Boolean(casilla) && casilla.asistencia === a));
         input.classList.toggle('is-a-porconfirmar', porConfirmar(casilla));
+        input.classList.toggle('is-yo', PORTAL && Boolean(casilla) && casilla.voluntario_id === yo);
         input.value = casilla ? casilla.texto : '';
         input.dataset.guardado = input.value;
         input.dataset.voluntario = (casilla && casilla.voluntario_id) || '';
@@ -159,6 +163,55 @@
         }
         if (!leyendaArriba) $('rgPie').append($('rgLeyenda').content.cloneNode(true));
         resumir();
+        if (PORTAL) dibujarAgenda(anio, mes, guardadas);
+    }
+
+    // En el celular del voluntario: el mes como lista de días
+    const ROL_TEXTO = { a_cargo: 'A cargo', conductor: 'Conductor', voluntario: 'Voluntario' };
+    function dibujarAgenda(anio, mes, guardadas) {
+        const soloMias = $('rgSoloMias').checked;
+        const dias = new Date(anio, mes, 0).getDate();
+        const hoy = iso(new Date());
+        const tarjetas = [];
+        for (let d = 1; d <= dias; d++) {
+            const fecha = new Date(anio, mes - 1, d);
+            const dia = (fecha.getDay() + 6) % 7;
+            const turnos = COLUMNAS.filter(([c]) => c === dia).map(([, turno, titulo]) => {
+                const anotados = CASILLAS.map(([rol, posicion]) => guardadas.get(`${iso(fecha)}|${turno}|${rol}|${posicion}`)).filter(Boolean);
+                return { turno, titulo, anotados, mia: anotados.some((c) => c.voluntario_id === yo) };
+            });
+            if (soloMias && !turnos.some((t) => t.mia)) continue;
+            const tarjeta = document.createElement('article');
+            tarjeta.className = `rg-dia${iso(fecha) === hoy ? ' is-hoy' : ''}`;
+            const cab = document.createElement('h3');
+            cab.textContent = fecha.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (l) => l.toUpperCase());
+            tarjeta.append(cab);
+            turnos.filter((t) => !soloMias || t.mia).forEach((t) => {
+                const bloque = document.createElement('div');
+                bloque.className = `rg-dia-turno${t.mia ? ' is-mia' : ''}`;
+                const chip = document.createElement('span');
+                const finde = cuentaParaCuota(iso(fecha), t.turno);
+                chip.className = `rg-chip ${!finde ? 'rg-t-semanal' : t.turno === 'diurna' ? 'rg-t-diurna' : 'rg-t-nocturna'}`;
+                chip.textContent = t.titulo;
+                bloque.append(chip);
+                if (!t.anotados.length) {
+                    bloque.append(Object.assign(document.createElement('p'), { className: 'rg-dia-vacio', textContent: 'Sin anotar' }));
+                } else {
+                    const lista = document.createElement('ul');
+                    t.anotados.forEach((c) => {
+                        const li = document.createElement('li');
+                        li.className = c.voluntario_id === yo ? 'is-yo' : '';
+                        li.append(Object.assign(document.createElement('span'), { textContent: ROL_TEXTO[c.rol] }), document.createTextNode(c.texto));
+                        lista.append(li);
+                    });
+                    bloque.append(lista);
+                }
+                tarjeta.append(bloque);
+            });
+            tarjetas.push(tarjeta);
+        }
+        $('rgDias').replaceChildren(...(tarjetas.length ? tarjetas
+            : [Object.assign(document.createElement('p'), { className: 'rg-dia-vacio', textContent: 'No tienes guardias anotadas en este mes.' })]));
     }
 
     // Cuentan para la cuota solo los turnos de fin de semana: viernes noche, sábado día y noche, domingo día.
@@ -293,7 +346,8 @@
         estado('Cargando…');
         try {
             await Promise.allSettled([...pendientes]);
-            const datos = await pedir(`/api/rol-guardias/?anio=${anio}&mes=${mes}`);
+            const datos = await pedir(`${PORTAL ? '/api/portal/rol-guardias/calendario/' : '/api/rol-guardias/'}?anio=${anio}&mes=${mes}`);
+            yo = datos.yo || null;
             if (esta !== carga) return;  // ya se pidió otro mes
             const nombreMes = new Date(anio, mes - 1, 1).toLocaleDateString('es-CL', { month: 'long' });
             $('rgTitulo').textContent = `GUARDIAS ${nombreMes.toUpperCase()} ${anio}`;
@@ -304,7 +358,7 @@
             $('rgSubir').hidden = !puedeEditar;
             mostrarAyuda();
             // La cuenta del Teniente Cuarto vuelve a su panel
-            $('rgVolver').href = datos.solo_guardias ? '/panel-guardias.html' : '/sistema.html';
+            $('rgVolver').href = PORTAL ? '/portal/panel/#guardias' : datos.solo_guardias ? '/panel-guardias.html' : '/sistema.html';
             $('rgVolver').hidden = false;
             dibujar(anio, mes, datos.casillas, datos.puede_editar);
             window.history.replaceState(null, '', `#${$('rgMes').value}`);
@@ -442,6 +496,7 @@
         if (siguiente) siguiente.focus(); else e.target.blur();
     });
     $('rgMes').addEventListener('change', cargar);
+    if (PORTAL) $('rgSoloMias').addEventListener('change', () => mesVisto && dibujar(...mesVisto, [...datosCasilla.values()], false));
     $('rgAnterior').addEventListener('click', () => moverMes(-1));
     $('rgSiguiente').addEventListener('click', () => moverMes(1));
     $('rgImprimir').addEventListener('click', () => window.print());
