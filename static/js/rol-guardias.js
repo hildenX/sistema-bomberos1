@@ -51,7 +51,7 @@
         input.dataset.voluntario = (casilla && casilla.voluntario_id) || '';
         const desconocido = Boolean(casilla) && !casilla.voluntario_id && !casilla.cargo;
         input.classList.toggle('is-desconocido', desconocido);
-        input.title = desconocido ? 'No se reconoce entre los voluntarios activos, o calza con más de uno' : (casilla && casilla.cargo) || '';
+        input.title = desconocido ? 'No se reconoce entre los voluntarios activos, o calza con más de uno' : [casilla && casilla.cargo, input.value].filter(Boolean).join(' · ');
     }
 
     function marcarRepetidos(fecha, turno) {
