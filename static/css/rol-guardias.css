@@ -30,7 +30,10 @@ body { margin: 0; background: #131315; color: #f0f0f0; font-family: 'Inter', -ap
 .rg-tabla .rg-turno, .rg-tabla .rg-fecha, .rg-tabla .rg-casilla { border: 1px solid #000; }
 .rg-turno { padding-top: 2px; font-weight: 700; text-align: center; }
 .rg-fecha { text-align: center; }
-.rg-finde { background: #d9d9d9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rg-t-diurna, .rg-t-nocturna, .rg-t-semanal { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rg-t-diurna { background: #ffd84d; color: #000; }
+.rg-t-nocturna { background: #e0473a; color: #fff; }
+.rg-t-semanal { background: #d0d0d0; color: #000; }
 .rg-separa td { height: 12px; }
 .rg-casilla label { display: flex; align-items: center; height: 100%; padding-left: 3px; white-space: nowrap; }
 .rg-casilla input { flex: 1; min-width: 0; height: 20px; margin-left: 2px; padding: 0 2px; border: 0; background: transparent; color: #000; font: inherit; }

@@ -8,7 +8,8 @@
     // Lunes a viernes una columna; sábado y domingo dos (diurna y nocturna).
     // El fin de semana va del viernes en la noche al domingo de día; el domingo en la noche parte el turno semanal.
     const COLUMNAS = [
-        [0, 'nocturna', ''], [1, 'nocturna', ''], [2, 'nocturna', ''], [3, 'nocturna', ''],
+        [0, 'nocturna', 'SEMANAL desde 21:00'], [1, 'nocturna', 'SEMANAL desde 21:00'],
+        [2, 'nocturna', 'SEMANAL desde 21:00'], [3, 'nocturna', 'SEMANAL desde 21:00'],
         [4, 'nocturna', 'NOCTURNA 21:00 a 14:00'],
         [5, 'diurna', 'DIURNA 14:00 a 21:00'], [5, 'nocturna', 'NOCTURNA 21:00 a 14:00'],
         [6, 'diurna', 'DIURNA 14:00 a 21:00'], [6, 'nocturna', 'SEMANAL desde 21:00'],
@@ -95,7 +96,10 @@
             }
             semana.forEach((c) => {
                 const td = celda(turnos, c && c.titulo ? 'rg-turno' : '', c ? c.titulo : '');
-                if (c && cuentaParaCuota(iso(c.fecha), c.turno)) td.classList.add('rg-finde');
+                if (!c) return;
+                // Amarillo la diurna y rojo la nocturna de fin de semana; gris el turno semanal
+                const finde = cuentaParaCuota(iso(c.fecha), c.turno);
+                td.classList.add(!finde ? 'rg-t-semanal' : c.turno === 'diurna' ? 'rg-t-diurna' : 'rg-t-nocturna');
             });
 
             const fechas = cuerpo.insertRow();
