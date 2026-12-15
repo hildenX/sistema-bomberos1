@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rol de Guardias - Sistema Bomberos</title>
-    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/rol-guardias.css' %}?v=3">
 </head>
 <body>
 {% csrf_token %}
@@ -21,10 +21,6 @@
         <input type="file" id="rgArchivo" accept=".xlsx">
     </label>
     <button class="rg-btn is-pri" type="button" id="rgImprimir">Imprimir</button>
-    <div class="rg-mes" id="rgCuenta" hidden>
-        <button class="rg-btn" type="button" id="rgAbrirClave">Cambiar contraseña</button>
-        <button class="rg-btn" type="button" id="rgSalir">Cerrar sesión</button>
-    </div>
 </header>
 
 <p class="rg-ayuda" id="rgAyuda" hidden>
@@ -48,20 +44,6 @@
     </div>
 </main>
 
-<dialog class="rg-clave" id="rgClave">
-    <form id="rgFormClave">
-        <h2>Cambiar contraseña</h2>
-        <label>Contraseña actual <input type="password" name="actual" autocomplete="current-password" required></label>
-        <label>Nueva contraseña <input type="password" name="nueva" autocomplete="new-password" minlength="8" required></label>
-        <label>Repite la nueva contraseña <input type="password" name="repetida" autocomplete="new-password" required></label>
-        <p class="rg-clave-error" id="rgClaveError" role="alert"></p>
-        <div class="rg-mes">
-            <button class="rg-btn" type="button" id="rgCerrarClave">Cancelar</button>
-            <button class="rg-btn is-pri" type="submit">Guardar</button>
-        </div>
-    </form>
-</dialog>
-
 <datalist id="rgVoluntarios"></datalist>
 
 <template id="rgLeyenda">
@@ -79,6 +61,6 @@
     </div>
 </template>
 
-<script src="{% static 'js/rol-guardias.js' %}?v=1"></script>
+<script src="{% static 'js/rol-guardias.js' %}?v=2"></script>
 </body>
 </html>

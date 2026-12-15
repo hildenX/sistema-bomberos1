@@ -204,6 +204,25 @@ function generarMenuSegunRol(role) {
         });
     }
 
+    if (role === 'Teniente Cuarto') {
+        // Su cuenta solo ve guardias y su contraseña
+        return generarSecciones([
+            {
+                titulo: 'GUARDIAS',
+                items: [
+                    { icono: '&#8962;', texto: 'Inicio', url: '/panel-guardias.html' },
+                    { icono: '&#9638;', texto: 'Rol de Guardias', url: '/rol-guardias.html' }
+                ]
+            },
+            {
+                titulo: 'CONFIGURACI\u00d3N',
+                items: [
+                    { icono: '&#9672;', texto: 'Cambiar mi contrase\u00f1a', url: '#', onclick: 'abrirModalMiPassword()' }
+                ]
+            }
+        ]);
+    }
+
     if (['Capit\u00e1n', 'Ayudante', 'Secretario', 'Director', 'Super Administrador'].includes(role)) {
         menuItems.push({
             titulo: 'GUARDIAS',
@@ -297,7 +316,11 @@ function generarMenuSegunRol(role) {
         items: configItems
     });
 
-    let html = widgetDeudoresInicial + widgetPagosPortalInicial;
+    return widgetDeudoresInicial + widgetPagosPortalInicial + generarSecciones(menuItems);
+}
+
+function generarSecciones(menuItems) {
+    let html = '';
     menuItems.forEach(seccion => {
         html += `
             <div class="sidebar-section">
