@@ -229,7 +229,8 @@ function generarMenuSegunRol(role) {
             titulo: 'GUARDIAS',
             items: [
                 { icono: '&#9638;', texto: 'Rol de Guardias', url: '/rol-guardias.html' },
-                { icono: '&#9783;', texto: 'Cuotas de Guardia', url: '/cuotas-guardias.html' }
+                // Las cuotas solo las ve quien edita el rol
+                ...(role === 'Super Administrador' ? [{ icono: '&#9783;', texto: 'Cuotas de Guardia', url: '/cuotas-guardias.html' }] : [])
             ]
         });
     }

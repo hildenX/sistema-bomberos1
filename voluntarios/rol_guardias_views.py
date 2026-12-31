@@ -179,12 +179,14 @@ def rol_guardias_view(request):
     except (ValueError, OverflowError):
         return _error('Mes inválido')
     casillas = CasillaRolGuardia.objects.filter(fecha__year=inicio.year, fecha__month=inicio.month)
+    puede_editar = tiene_permiso(request.user, 'guardias', 'edit')
     return JsonResponse({
         'success': True,
-        'puede_editar': tiene_permiso(request.user, 'guardias', 'edit'),
+        'puede_editar': puede_editar,
         'solo_guardias': not tiene_permiso(request.user, 'voluntarios', 'view'),
         'casillas': [_serializar(c) for c in casillas],
-        'cuotas': {str(c.voluntario_id): c.cantidad for c in CuotaGuardia.objects.filter(voluntario__estado_bombero='activo')},
+        # Las cuotas solo las ve quien edita el rol; el resto ve solo el calendario
+        'cuotas': {str(c.voluntario_id): c.cantidad for c in CuotaGuardia.objects.filter(voluntario__estado_bombero='activo')} if puede_editar else {},
         'voluntarios': [{'id': p['id'], 'etiqueta': p['etiqueta'], 'clave': p['clave']} for p in Directorio().personas],
     })
 
@@ -419,7 +421,7 @@ def _anios_servicio(voluntario):
 @require_http_methods(["GET", "PUT"])
 def rol_guardias_cuotas_view(request):
     """GET: la cuota mensual de cada voluntario activo. PUT {voluntario_id, cantidad}: la ajusta (null la quita)."""
-    autorizado, respuesta = autorizar_request(request, 'guardias', 'view' if request.method == 'GET' else 'edit')
+    autorizado, respuesta = autorizar_request(request, 'guardias', 'edit')
     if not autorizado:
         return respuesta
     if request.method == 'GET':

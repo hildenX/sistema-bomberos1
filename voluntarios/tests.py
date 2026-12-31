@@ -1287,7 +1287,8 @@ class RolGuardiasTest(TestCase):
         self.vol[4].save()
         self.assertEqual(self._cuota(self.vol[4].id, 1).status_code, 404)
         self._entrar('Capitán')
-        self.assertEqual(self.client.get('/api/rol-guardias/cuotas/').status_code, 200)
+        self.assertEqual(self.client.get('/api/rol-guardias/cuotas/').status_code, 403)  # solo quien edita ve cuotas
+        self.assertEqual(self.client.get('/api/rol-guardias/?anio=2026&mes=1').json()['cuotas'], {})
         self.assertEqual(self._cuota(self.vol[1].id, 1).status_code, 403)
         self._entrar('Tesorero')
         self.assertEqual(self.client.get('/api/rol-guardias/cuotas/').status_code, 403)

@@ -297,7 +297,7 @@
             });
             return tabla;
         }));
-        $('rgResumen').hidden = PORTAL || orden.length === 0;
+        $('rgResumen').hidden = PORTAL || !puedeEditar || orden.length === 0;
         resumirAsistencia();
     }
 
@@ -357,6 +357,7 @@
             listaVoluntarios = datos.voluntarios;
             puedeEditar = datos.puede_editar;
             $('rgSubir').hidden = !puedeEditar;
+            $('rgCuotas').hidden = PORTAL || !puedeEditar;
             mostrarAyuda();
             // La cuenta del Teniente Cuarto vuelve a su panel
             $('rgVolver').href = PORTAL ? '/portal/panel/#guardias' : datos.solo_guardias ? '/panel-guardias.html' : '/sistema.html';
