@@ -26,6 +26,11 @@ CLAVES_CARGO = {'601': 'Teniente Primero', '602': 'Teniente Segundo', '603': 'Te
 MAX_EXCEL = 5 * 1024 * 1024
 MAX_CUOTA = 31
 MAX_TEXTO = CasillaRolGuardia._meta.get_field('texto').max_length
+# Lo que va antes del nombre en la planilla: "VH" (voluntario honorario) o el cargo ("Tte 4", "Capitán")
+RE_PREFIJO = re.compile(
+    r'^(?:vh\.?|tte\.?\s*\d+|teniente(?:\s*\d+|\s+(?:primero|segundo|tercero|cuarto))?'
+    r'|capitan|director|secretari[oa]|tesorer[oa]|ayudante)\s+'
+)
 RE_CASILLA = re.compile(r'\s*(A\s+CARGO|CONDUCTOR|VOLUNTARIO)\b\s*[:;]?\s*(.*)', re.IGNORECASE | re.DOTALL)
 
 
@@ -106,7 +111,7 @@ class Directorio:
 
     def buscar(self, texto):
         """Retorna la persona, o None si no existe o si calza con más de una."""
-        buscado = re.sub(r'^vh\.? ', '', _normalizar(texto))  # VH = voluntario honorario
+        buscado = RE_PREFIJO.sub('', _normalizar(texto))
         if not buscado:
             return None
         for criterio in (lambda p: _normalizar(p['clave']), lambda p: _normalizar(p['etiqueta']),

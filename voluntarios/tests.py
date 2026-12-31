@@ -1245,6 +1245,7 @@ class RolGuardiasTest(TestCase):
         casos = [
             ('604', 0), ('Ana C Prueba', 0), ('carmen prueba', 1), ('Bruno Ejemplo', 2), ('Oscar Ejemplo', 3),
             ('VH Elias Ficcion', 4), ('Nadie Conocido', None), ('Prueba', None), ('C Prueba', None),
+            ('Tte 4 Bruno Ejemplo', 2), ('Teniente 2° Oscar Ejemplo', 3), ('Capitán Dario Ficción Tres', 4), ('Tte 4', None),
         ]
         for texto, indice in casos:
             casilla = self._guardar(texto).json()['casilla']
